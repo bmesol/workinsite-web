@@ -1,0 +1,229 @@
+SUPPLIER-WISE PURCHASE REPORT — ANALYSIS & RECOMMENDATION
+==========================================================
+Date: 2026-12-01
+Prepared for: WorkInsite Project
+
+
+THE CORE PROBLEM
+----------------
+The HTML reference design and the current backend API have a fundamental
+structural mismatch. This document explains the gap and recommends the
+best path forward.
+
+
+WHAT THE HTML REFERENCE ACTUALLY MODELS
+----------------------------------------
+The HTML reference stores data in this exact shape:
+
+  Supplier
+    └── Bill  (one bill = one delivery event)
+          ├── billNumber   "INV-001"
+          ├── date         21-Feb
+          ├── site         "Lakeview Towers"
+          └── materials[]
+                ├── TMT bar 12mm → 1200 kg → Rs.76,800
+                └── TMT bar 16mm → 900 kg  → Rs.55,700
+
+Screen 2 shows ONE ROW PER BILL.
+A supplier who made 5 deliveries to the same site over a month shows
+5 rows — each with its own Bill No, Date, and Amount.
+
+Screen 3 shows the materials of THAT SPECIFIC BILL, not of the site
+and not of the supplier overall.
+
+This means:
+  - The same material (e.g. TMT bar 12mm) can appear in multiple bill
+    rows because it was purchased in separate delivery events.
+  - The same site can appear in multiple bill rows because the supplier
+    delivered to it multiple times.
+  - The BILL is the atomic unit that connects a site, a date, and a
+    set of materials together.
+
+
+WHAT THE CURRENT BACKEND API RETURNS
+--------------------------------------
+Endpoint: GET /purchase-reports/suppliers
+
+Response per supplier item:
+  {
+    supplierId, supplierName,
+    billsCount,       <-- just a number, e.g. 5
+    sitesCount,       <-- just a number, e.g. 3
+    totalAmount,      <-- grand total across all bills
+    sites: [          <-- unique site list, NO bill association
+      { siteId, siteName }
+    ],
+    materials: [      <-- aggregate totals, NO bill association
+      { materialId, materialName, unit, totalQuantity, totalAmount }
+    ]
+  }
+
+CRITICAL GAP:
+The sites[] array and materials[] array have NO connection to individual
+bills. They are independent aggregates. The API tells you which sites a
+supplier served and which materials they supplied overall, but NOT which
+bill connected which site, date, and materials together.
+
+
+WHY THE CURRENT SCREEN 2 IS CONCEPTUALLY WRONG
+------------------------------------------------
+Currently we show supplier.sites[] as rows in the Bill Details table.
+This fails in every real scenario:
+
+  Scenario                                      | Problem
+  ----------------------------------------------|-----------------------------
+  Supplier delivered to Lakeview Towers 3 times | Shows 1 row (one site),
+  in a month                                    | should show 3 rows (3 bills)
+  ----------------------------------------------|-----------------------------
+  Bill No, Date, Items, Amount columns          | All show dash (---) because
+                                                | none of this data is in
+                                                | sites[]
+  ----------------------------------------------|-----------------------------
+  "View Bill" clicked -> Screen 3              | Materials shown are supplier-
+                                                | level aggregates, completely
+                                                | unrelated to that site row
+
+You CANNOT reconstruct bill-to-material groupings from the current data.
+The materials[] array has no siteId, no billId, no date — there is no
+key to join it with anything.
+
+
+EXACTLY WHAT DATA IS NEEDED
+-----------------------------
+For Screen 2 to work correctly, each row must represent ONE BILL.
+Minimum required fields per bill:
+
+  billId, billNumber, date, site: { id, name }, itemsCount, totalAmount
+
+For Screen 3 to work correctly, clicking a bill must show THAT BILL'S
+materials. Minimum required fields per material:
+
+  materialName, unit, quantity, totalAmount, hsnCode (optional)
+
+
+THREE OPTIONS FOR THE BACKEND TEAM
+------------------------------------
+
+OPTION A — RECOMMENDED: Extend the existing summary endpoint
+-------------------------------------------------------------
+Add a bills[] array to the current /purchase-reports/suppliers response.
+Each entry includes the bill header plus its materials inline.
+
+Example response (per supplier item):
+  {
+    "supplierId": 1,
+    "supplierName": "Kumar Steels",
+    "billsCount": 5,
+    "sitesCount": 3,
+    "totalAmount": 285000,
+    "bills": [
+      {
+        "billId": 101,
+        "billNumber": "INV-001",
+        "date": "2024-02-21",
+        "site": { "id": 5, "name": "Lakeview Towers" },
+        "itemsCount": 2,
+        "totalAmount": 132500,
+        "materials": [
+          {
+            "materialId": 1,
+            "materialName": "TMT bar 12mm",
+            "unit": "kg",
+            "quantity": 1200,
+            "totalAmount": 76800,
+            "hsnCode": "7213"
+          },
+          {
+            "materialId": 2,
+            "materialName": "TMT bar 16mm",
+            "unit": "kg",
+            "quantity": 900,
+            "totalAmount": 55700,
+            "hsnCode": "7214"
+          }
+        ]
+      }
+      // ... more bills
+    ]
+  }
+
+Pros:
+  - Frontend gets everything in ONE API call
+  - No lazy loading, no extra round trips
+  - No race conditions
+  - Architecturally the cleanest approach
+  - sites[] and materials[] can stay as-is (used for stat cards)
+
+Cons:
+  - Requires backend change to the existing endpoint
+  - Response payload is larger
+
+
+OPTION B — Lazy sub-endpoint (called on demand when user drills in)
+--------------------------------------------------------------------
+Add a new endpoint:
+  GET /purchase-reports/suppliers/{supplierId}/bills
+      ?FromDate=...&ToDate=...&SiteId=...
+
+Returns the same bills[] array structure described in Option A.
+The frontend calls this only when the user clicks "View" on a supplier,
+keeping the initial supplier list load fast.
+
+Pros:
+  - Better performance for the initial load (smaller payload)
+  - Clean separation of concerns
+
+Cons:
+  - Requires a new backend endpoint
+  - Extra network round-trip per drill-down click
+
+
+OPTION C — Reuse existing /purchases endpoint (no backend changes)
+------------------------------------------------------------------
+The app already has a purchases endpoint that returns full bill records:
+  GET /purchases?SupplierId=1&FromDate=2024-02-01&ToDate=2024-02-28
+
+Each record already has:
+  { id, billNumber, date, site, purchaseMaterials[], totalAmount }
+
+This is exactly what Screen 2 and Screen 3 need.
+
+Pros:
+  - No backend changes required
+  - Fastest path to a working UI
+  - Data structure already matches the drill-down model
+
+Cons:
+  - Only works if the /purchases endpoint supports SupplierId filtering
+  - That endpoint may return data outside the report's intended scope
+  - Temporary workaround — should be replaced by Option A eventually
+
+
+WHAT WE MUST NOT DO
+--------------------
+Continue showing supplier.sites[] as bill rows in Screen 2.
+This is misleading because:
+  - It shows fewer rows than actual bills (one site = one row,
+    even if that site had 10 deliveries)
+  - Bill No, Date, and Amount are unavailable, so they show as dashes
+  - Clicking "View Bill" in Screen 3 shows supplier-level aggregate
+    materials, which have no connection to the row that was clicked
+  - A user reading this UI would see incorrect information
+
+
+RECOMMENDATION SUMMARY
+-----------------------
+Best long-term solution  : Option A — Add bills[] to the summary response
+Fastest short-term fix   : Option C — Use /purchases?SupplierId=...
+                           (requires confirming that SupplierId filter
+                           is supported by the existing endpoint)
+
+Decision needed:
+  1. Can the backend team modify the summary endpoint (Option A)?
+  2. If not, does /purchases support SupplierId filtering (Option C)?
+
+Once the approach is confirmed, the frontend implementation is
+straightforward and can be completed quickly.
+
+
+END OF DOCUMENT

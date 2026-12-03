@@ -1,0 +1,424 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Work Rate Abstract</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@700;800&family=Noto+Sans:wght@400;500;600&display=swap');
+
+  :root{
+    color-scheme: light;
+    --surface-2:  #fff8dc;
+    --surface:    #ffffff;
+    --surface-3:  #fbf1cf;
+    --ink:        #1a1600;
+    --ink-soft:   #4f430f;
+    --muted:      #827e7d;
+    --border:     #cccccc;
+    --primary:    #fad427;
+    --primary-tint: rgba(250,212,39,.14);
+    --primary-ink: #4f430f;
+    --active:     #0e7080;
+    --success:    #198653;
+    --warning:    #c98a00;
+    --danger:     #dc3848;
+    --series-1: #0e7080; --series-2: #c2592a; --series-3: #198653;
+    --series-4: #a86a00; --series-5: #a84a74; --series-6: #5a7a1e;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 10px 26px -10px rgba(26,22,0,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --surface-2:  #14110a;
+      --surface:    #201c11;
+      --surface-3:  #2b2410;
+      --ink:        #f5f1e6;
+      --ink-soft:   #e8c878;
+      --muted:      #9a948f;
+      --border:     #3a3425;
+      --primary:    #fad427;
+      --primary-tint: rgba(250,212,39,.16);
+      --primary-ink: #2a2308;
+      --active:     #4db9cc;
+      --success:    #4fd194;
+      --warning:    #ffce3d;
+      --danger:     #ff7e8a;
+      --series-1: #4db9cc; --series-2: #e8864f; --series-3: #4fd194;
+      --series-4: #e0a93a; --series-5: #e083a8; --series-6: #9bc456;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 26px -10px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --surface-2:  #14110a;
+    --surface:    #201c11;
+    --surface-3:  #2b2410;
+    --ink:        #f5f1e6;
+    --ink-soft:   #e8c878;
+    --muted:      #9a948f;
+    --border:     #3a3425;
+    --primary:    #fad427;
+    --primary-tint: rgba(250,212,39,.16);
+    --primary-ink: #2a2308;
+    --active:     #4db9cc;
+    --success:    #4fd194;
+    --warning:    #ffce3d;
+    --danger:     #ff7e8a;
+    --series-1: #4db9cc; --series-2: #e8864f; --series-3: #4fd194;
+    --series-4: #e0a93a; --series-5: #e083a8; --series-6: #9bc456;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 26px -10px rgba(0,0,0,.6);
+  }
+
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--surface-2); color:var(--ink); font-family:"Noto Sans", system-ui, sans-serif; }
+  .num{ font-variant-numeric: tabular-nums; }
+  .page{ max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+  @media (min-width:720px){ .page{ padding:40px 32px 80px; } }
+
+  h1{ font-family:"Inter", system-ui, sans-serif; font-weight:800; margin:0; text-wrap:balance; }
+  .eyebrow{ font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); font-weight:600; }
+  .masthead{ margin-bottom:18px; }
+  .masthead h1{ font-size:clamp(1.5rem, 4.4vw, 2rem); margin-top:4px; }
+
+  /* ---------- search bar trigger ---------- */
+  .search-row{ display:flex; gap:10px; margin-bottom:12px; }
+  .search-trigger{
+    flex:1; display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:0 14px; height:48px; cursor:pointer; color:var(--muted); font-size:.92rem;
+  }
+  .search-trigger svg{ width:18px; height:18px; stroke:var(--muted); flex:none; }
+  .filter-btn{
+    flex:none; display:flex; align-items:center; gap:7px; height:48px; padding:0 16px; border-radius:10px;
+    border:1px solid var(--border); background:var(--surface); cursor:pointer; font-weight:600; font-size:.88rem; color:var(--ink);
+    position:relative;
+  }
+  .filter-btn svg{ width:17px; height:17px; stroke:var(--ink); }
+  .filter-badge{
+    position:absolute; top:-6px; right:-6px; min-width:18px; height:18px; border-radius:99px; background:var(--primary);
+    color:var(--primary-ink); font-size:.64rem; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 4px;
+  }
+  .filter-badge[hidden]{ display:none; }
+
+  .summary-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+  .summary-pills{ display:flex; gap:8px; flex-wrap:wrap; }
+  .spill{ font-size:.78rem; font-weight:600; padding:5px 11px; border-radius:20px; background:var(--primary-tint); color:var(--primary-ink); }
+  .result-count{ font-size:.84rem; color:var(--muted); white-space:nowrap; }
+  .result-count b{ color:var(--ink); }
+
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); }
+  .table-scroll{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:.86rem; min-width:520px; }
+  thead th{
+    text-align:left; font-size:.68rem; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);
+    border-bottom:1px solid var(--border); padding:11px 14px; font-weight:600; cursor:pointer; user-select:none; white-space:nowrap;
+  }
+  thead th:hover{ color:var(--ink); }
+  thead th .arrow{ font-size:.7em; margin-left:3px; opacity:.6; }
+  thead th.num, tbody td.num{ text-align:right; }
+  tbody td{ padding:10px 14px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover td{ background:var(--surface-3); }
+  td.wt-name{ display:flex; align-items:center; gap:8px; font-weight:500; }
+  .wdot{ width:9px; height:9px; border-radius:50%; flex:none; display:inline-block; }
+  tfoot td{ padding:11px 14px; font-weight:700; border-top:2px solid var(--border); background:var(--surface-3); }
+  tfoot td.num{ text-align:right; }
+  .empty-row td{ text-align:center; color:var(--muted); padding:30px 12px; font-style:italic; }
+
+  /* ---------- bottom sheet ---------- */
+  .overlay{ position:fixed; inset:0; background:rgba(26,22,0,.4); opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:40; }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+  .sheet{
+    position:fixed; left:50%; bottom:0; width:100%; max-width:480px; transform:translate(-50%,100%);
+    background:var(--surface); border-radius:16px 16px 0 0; box-shadow:0 -10px 32px -8px rgba(0,0,0,.35);
+    z-index:41; transition:transform .25s cubic-bezier(.2,.9,.3,1); max-height:88vh; display:flex; flex-direction:column;
+  }
+  .sheet.open{ transform:translate(-50%,0); }
+  .sheet-header{
+    display:flex; align-items:center; justify-content:space-between; padding:16px 16px 12px; flex:none;
+    border-bottom:1px solid var(--border);
+  }
+  .sheet-header h2{ font-family:"Inter", system-ui, sans-serif; font-weight:800; font-size:1.25rem; margin:0; }
+  .close-btn{ background:none; border:none; cursor:pointer; padding:4px; line-height:0; }
+  .close-btn svg{ width:22px; height:22px; stroke:var(--ink-soft); }
+  .sheet-body{ overflow-y:auto; padding:16px; flex:1; }
+  .field-block{ margin-bottom:20px; }
+  .field-label{ font-size:.78rem; font-weight:600; color:var(--ink); margin-bottom:7px; }
+
+  /* combo */
+  .combo{ position:relative; }
+  .combo-trigger{
+    width:100%; height:48px; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0 13px;
+    font:inherit; font-size:.9rem; color:var(--ink); cursor:pointer;
+  }
+  .combo-trigger svg{ width:16px; height:16px; stroke:var(--muted); flex:none; transition:transform .15s ease; }
+  .combo-trigger[aria-expanded="true"] svg{ transform:rotate(180deg); }
+  .combo-panel{
+    position:relative; margin-top:6px; background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    box-shadow:var(--shadow); overflow:hidden;
+  }
+  .combo-search{
+    width:100%; border:none; border-bottom:1px solid var(--border); padding:10px 13px; font:inherit; font-size:.86rem;
+    background:var(--surface); color:var(--ink);
+  }
+  .combo-search:focus{ outline:none; }
+  .combo-list{ max-height:170px; overflow-y:auto; }
+  .combo-item{
+    display:flex; align-items:center; gap:9px; padding:9px 13px; font-size:.88rem; cursor:pointer; color:var(--ink);
+  }
+  .combo-item:hover{ background:var(--surface-3); }
+  .combo-item[aria-selected="true"]{ background:var(--primary-tint); font-weight:600; }
+  .combo-item .check{ width:15px; height:15px; stroke:var(--primary-ink); flex:none; visibility:hidden; }
+  .combo-item[aria-selected="true"] .check{ visibility:visible; }
+  .combo-item .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+  .combo-empty{ padding:14px; text-align:center; color:var(--muted); font-size:.84rem; font-style:italic; }
+
+  /* date filter segmented */
+  .segmented{ display:flex; gap:6px; }
+  .seg-btn{
+    flex:1; text-align:center; padding:10px 4px; border:1px solid var(--border); border-radius:8px;
+    background:var(--surface); color:var(--ink-soft); font:inherit; font-size:.82rem; font-weight:600; cursor:pointer;
+  }
+  .seg-btn[aria-pressed="true"]{ background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
+  .range-summary{
+    margin-top:10px; background:var(--primary-tint); color:var(--primary-ink); border-radius:8px;
+    padding:9px 12px; font-size:.84rem; font-weight:600;
+  }
+  .custom-dates{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .custom-dates input{
+    flex:1; min-width:0; font:inherit; font-size:.85rem; padding:9px 10px; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface); color:var(--ink);
+  }
+  .custom-dates span{ color:var(--muted); font-size:.8rem; }
+
+  .sheet-footer{ padding:12px 16px calc(16px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); flex:none; }
+  .search-btn{
+    width:100%; height:50px; border-radius:6px; border:none; background:var(--primary); color:var(--primary-ink);
+    font:inherit; font-weight:700; font-size:.96rem; cursor:pointer;
+  }
+
+
+  /* ---------- inline filter bar (same pattern as Site Reports) ---------- */
+  .filter-bar{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:16px 18px; display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; margin-bottom:14px;
+  }
+  .field{ display:flex; flex-direction:column; gap:6px; flex:1 1 150px; min-width:0; }
+  .field > span{ font-size:.68rem; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .field select, .field input[type="date"]{
+    width:100%; padding:9px 11px; border-radius:9px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--ink); font:inherit; font-size:.86rem;
+  }
+  .filter-actions{ display:flex; gap:10px; margin-left:auto; }
+  .btn{ padding:10px 18px; border-radius:10px; font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; border:1px solid transparent; white-space:nowrap; }
+  .btn-ghost{ background:var(--surface-2); color:var(--ink-soft); border-color:var(--border); }
+  .btn-primary{ background:var(--primary); color:var(--primary-ink); }
+  .result-row{ display:flex; justify-content:flex-end; margin-bottom:12px; }
+
+  @media (max-width:460px){
+    .search-row{ flex-wrap:wrap; }
+    .filter-btn{ flex:1; justify-content:center; }
+  }
+</style>
+
+<div class="page">
+  <div class="masthead">
+    <div class="eyebrow">Workinsite &middot; Work Rate Abstract</div>
+    <h1>Work Rate Abstract</h1>
+  </div>
+
+  <section class="filter-bar">
+    <label class="field">
+      <span>Site</span>
+      <select id="siteSelect"><option value="all">All sites</option></select>
+    </label>
+    <label class="field">
+      <span>Work type</span>
+      <select id="wtSelect"><option value="all">All work types</option></select>
+    </label>
+    <label class="field">
+      <span>From date</span>
+      <input type="date" id="fromDate">
+    </label>
+    <label class="field">
+      <span>To date</span>
+      <input type="date" id="toDate">
+    </label>
+    <div class="filter-actions">
+      <button class="btn btn-ghost" id="resetBtn">Reset</button>
+      <button class="btn btn-primary" id="searchBtn">Search</button>
+    </div>
+  </section>
+
+  <div class="result-row">
+    <div class="result-count">Showing <b class="num" id="resultCount"></b> of <b class="num" id="totalCount"></b> work types</div>
+  </div>
+
+  <div class="card">
+    <div class="table-scroll">
+      <table id="dataTable"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WORK_TYPES = [
+    { id:'exc',   name:'Excavation & Earthwork',  unit:'Cu.m', series:1 },
+    { id:'steel', name:'Steel Reinforcement',     unit:'Kg',   series:2 },
+    { id:'conc',  name:'Concreting & Shuttering', unit:'Cu.m', series:3 },
+    { id:'mas',   name:'Masonry Work',             unit:'Sq.m', series:4 },
+    { id:'plas',  name:'Plastering & Finishing',   unit:'Sq.m', series:5 },
+    { id:'paint', name:'Painting & Waterproofing', unit:'Sq.ft', series:6 },
+  ];
+  const SITES = [
+    { id:'A', name:'Lakeview Residency' }, { id:'B', name:'Orchid IT Park' },
+    { id:'C', name:'Riverside Apartments' }, { id:'D', name:'Green Valley Villas' },
+    { id:'E', name:'Metro Business Hub' },
+  ];
+
+  // [siteId, workTypeId, date, estQty, estRate, workedQty, workedRate]
+  const RAW = [
+    ['A','exc','2026-10-01',1100,182,1250,185], ['B','exc','2026-10-02',2000,172,2100,175],
+    ['C','exc','2026-10-03',1050,195,980,190],  ['D','exc','2026-10-04',700,180,650,180],
+    ['E','exc','2026-10-05',1700,175,1780,178],
+    ['A','steel','2026-10-10',43000,65,42000,68], ['B','steel','2026-10-11',70000,69,68500,70],
+    ['C','steel','2026-10-12',32000,70,31000,69], ['D','steel','2026-10-13',21000,71,19500,71],
+    ['E','steel','2026-10-14',54000,67,55200,67],
+    ['A','conc','2026-10-18',950,5100,980,5200],  ['B','conc','2026-10-19',1500,5300,1540,5350],
+    ['C','conc','2026-10-20',760,5200,720,5180],  ['D','conc','2026-10-21',450,5300,410,5300],
+    ['E','conc','2026-10-22',1150,5150,1260,5250],
+    ['A','mas','2026-10-28',3400,400,3400,410], ['B','mas','2026-10-29',3100,425,2900,420],
+    ['C','mas','2026-10-30',2700,410,2600,405], ['D','mas','2026-10-31',2000,415,1900,415],
+    ['E','mas','2026-11-01',3100,412,3100,412],
+    ['A','plas','2026-11-05',5000,160,5100,165], ['B','plas','2026-11-06',4100,168,4200,170],
+    ['C','plas','2026-11-07',3900,163,3800,160], ['D','plas','2026-11-08',2800,168,2650,168],
+    ['E','plas','2026-11-09',4400,160,4450,162],
+    ['A','paint','2026-11-12',18500,21,18500,22],   ['B','paint','2026-11-13',23500,23,24000,24],
+    ['C','paint','2026-11-14',15600,23.5,15200,23], ['D','paint','2026-11-15',10500,22,9800,22],
+    ['E','paint','2026-11-16',20500,23,21000,23],
+  ];
+
+  const siteById = Object.fromEntries(SITES.map(s => [s.id, s]));
+  const wtById = Object.fromEntries(WORK_TYPES.map(w => [w.id, w]));
+  const entries = RAW.map(([siteId, wtId, date, estQty, estRate, workedQty, workedRate]) => ({
+    site: siteById[siteId], wt: wtById[wtId], date, estQty, estRate, workedQty, workedRate,
+    estAmount: estQty * estRate, workedAmount: workedQty * workedRate,
+  }));
+
+  const fmtINR = n => {
+    n = Math.round(n);
+    const s = Math.abs(n).toString();
+    let last3 = s.length > 3 ? s.slice(-3) : s;
+    let rest = s.slice(0, s.length - 3);
+    if (rest) { rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ','); last3 = ',' + last3; }
+    return (n < 0 ? '-' : '') + '₹' + rest + last3;
+  };
+  const fmtRate = n => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits:2 });
+  const fmtQty = n => (Math.round(n * 10) / 10).toLocaleString('en-IN');
+  const fmtDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+  const allDates = entries.map(e => e.date).sort();
+  const MIN_DATE = allDates[0], MAX_DATE = allDates[allDates.length - 1];
+  const TODAY = new Date('2026-11-20T00:00:00');
+  const iso = d => d.toISOString().slice(0, 10);
+  function mondayOf(d){ const dt = new Date(d); const day = (dt.getDay() + 6) % 7; dt.setDate(dt.getDate() - day); return dt; }
+  function weekRange(offset){
+    const start = mondayOf(TODAY); start.setDate(start.getDate() - offset * 7);
+    const end = new Date(start); end.setDate(end.getDate() + 6);
+    return { from: iso(start), to: iso(end) };
+  }
+
+  const applied = { siteId:'all', wtId:'all', from:MIN_DATE, to:MAX_DATE };
+
+  // ---------------- inline filter bar ----------------
+  const siteSelect = document.getElementById('siteSelect');
+  const wtSelect = document.getElementById('wtSelect');
+  const fromDate = document.getElementById('fromDate');
+  const toDate = document.getElementById('toDate');
+  SITES.forEach(x => siteSelect.add(new Option(x.name, x.id)));
+  WORK_TYPES.forEach(x => wtSelect.add(new Option(x.name, x.id)));
+  [fromDate, toDate].forEach(i => { i.min = MIN_DATE; i.max = MAX_DATE; });
+  fromDate.value = MIN_DATE; toDate.value = MAX_DATE;
+
+  document.getElementById('searchBtn').addEventListener('click', () => {
+    applied.siteId = siteSelect.value;
+    applied.wtId = wtSelect.value;
+    applied.from = fromDate.value || MIN_DATE;
+    applied.to = toDate.value || MAX_DATE;
+    renderAll();
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    siteSelect.value = 'all'; wtSelect.value = 'all';
+    fromDate.value = MIN_DATE; toDate.value = MAX_DATE;
+    Object.assign(applied, { siteId:'all', wtId:'all', from:MIN_DATE, to:MAX_DATE });
+    renderAll();
+  });
+
+  // ---------------- results table ----------------
+  const COLS = [
+    { key:'wt',    label:'Work type' },
+    { key:'qty',   label:'Qty',          num:true },
+    { key:'unit',  label:'Unit' },
+    { key:'rate',  label:'Rate',         num:true },
+    { key:'total', label:'Total amount', num:true },
+  ];
+  let sortCol = 'wt', sortDir = 'asc';
+
+  function filteredEntries(){
+    return entries.filter(e =>
+      (applied.siteId === 'all' || e.site.id === applied.siteId) &&
+      (applied.wtId === 'all' || e.wt.id === applied.wtId) &&
+      e.date >= applied.from && e.date <= applied.to
+    );
+  }
+
+  // one row per work type: worked qty and amount summed, rate = total / qty
+  function groupByWorkType(list){
+    const map = new Map();
+    list.forEach(e => {
+      if (!map.has(e.wt.id)) map.set(e.wt.id, { wt:e.wt, unit:e.wt.unit, qty:0, total:0 });
+      const g = map.get(e.wt.id);
+      g.qty += e.workedQty;
+      g.total += e.workedAmount;
+    });
+    return Array.from(map.values()).map(g => ({ ...g, rate: g.qty ? g.total / g.qty : 0 }));
+  }
+
+  function sortVal(r, key){ return key === 'wt' ? r.wt.name : r[key]; }
+
+  function renderTable(){
+    const rows = groupByWorkType(filteredEntries());
+    rows.sort((a, b) => {
+      const av = sortVal(a, sortCol), bv = sortVal(b, sortCol);
+      const cmp = typeof av === 'string' ? av.localeCompare(bv) : av - bv;
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+    const grand = rows.reduce((sum, r) => sum + r.total, 0);
+    const table = document.getElementById('dataTable');
+    table.innerHTML = `
+      <thead><tr>
+        ${COLS.map(c => `<th class="${c.num ? 'num' : ''}" data-col="${c.key}">${c.label}${sortCol === c.key ? `<span class="arrow">${sortDir === 'asc' ? '↑' : '↓'}</span>` : ''}</th>`).join('')}
+      </tr></thead>
+      <tbody>
+        ${rows.length === 0 ? `<tr class="empty-row"><td colspan="${COLS.length}">No entries match these filters.</td></tr>` : rows.map(r => `
+          <tr>
+            <td class="wt-name"><span class="wdot" style="background:var(--series-${r.wt.series})"></span>${r.wt.name}</td>
+            <td class="num">${fmtQty(r.qty)}</td>
+            <td>${r.unit}</td>
+            <td class="num">${fmtRate(r.rate)}</td>
+            <td class="num">${fmtINR(r.total)}</td>
+          </tr>`).join('')}
+      </tbody>
+      ${rows.length ? `<tfoot><tr><td colspan="${COLS.length - 1}">Total</td><td class="num">${fmtINR(grand)}</td></tr></tfoot>` : ''}
+    `;
+    table.querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc'; else { sortCol = col; sortDir = 'asc'; }
+      renderTable();
+    }));
+    document.getElementById('resultCount').textContent = rows.length;
+    document.getElementById('totalCount').textContent = WORK_TYPES.length;
+  }
+
+  function renderAll(){ renderTable(); }
+  renderAll();
+</script>
+
+</body></html>

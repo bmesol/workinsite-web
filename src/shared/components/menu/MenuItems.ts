@@ -141,6 +141,8 @@ const MenuItems: Record<string, MenuItem> = {
       "Available Material Report",
       "Inventory Stock Report",
       "Site Expense Report",
+      "Supplier Purchase Report",
+      "Work Rate Abstract",
     ],
     children: [
       { label: "Worker Report", href: "/reports/worker", permissionKey: "Worker Report" },
@@ -148,6 +150,8 @@ const MenuItems: Record<string, MenuItem> = {
       { label: "Available Material Report", href: "/reports/available-material", permissionKey: "Available Material Report" },
       { label: "Inventory Stock Report", href: "/reports/inventory-stock", permissionKey: "Inventory Stock Report" },
       { label: "Site Expense Report", href: "/reports/site-expense", permissionKey: "Site Expense Report" },
+      { label: "Supplier Purchase Report", href: "/reports/supplier-purchase", permissionKey: "Supplier Purchase Report" },
+      { label: "Work Rate Abstract", href: "/reports/work-rate-abstract", permissionKey: "Work Rate Abstract" },
     ],
   },
   "/task": {
