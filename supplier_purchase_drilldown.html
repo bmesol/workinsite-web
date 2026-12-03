@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier-wise Purchase</title>
+<style>
+:root{--bg:#f2f4f7;--ink:#18212b;--muted:#637082;--line:#dde2e9;--accent:#0f6e8c;--y:#f9d423;--y2:#fff8d6;--yb:#e6c21a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:24px 32px;min-width:1000px}
+.wrap{max-width:1300px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+h1{margin:0;font-size:1.7rem}.sub{color:var(--muted);margin:2px 0 12px}
+.crumb{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:.92rem;color:var(--muted)}
+.crumb button{background:none;border:0;font:inherit;color:var(--accent);cursor:pointer;padding:0}
+.crumb button:hover{text-decoration:underline}.crumb b{color:var(--ink);font-weight:600}
+.btns{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;border-radius:8px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn:disabled{opacity:.45;cursor:default}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.f{border-color:var(--yb);background:var(--y2);font-weight:600}
+.btn.v{border-color:var(--accent);color:var(--accent);font-weight:600;padding:6px 18px}
+.btn.v:hover{background:var(--accent);color:#fff}
+:is(.btn,.chipbtn,select,input,.x,.crumb button):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ctx{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.ctx span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:.88rem}
+.info{display:flex;gap:14px;margin-bottom:14px}
+.ic{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;flex:1}
+.ic span{color:var(--muted);font-size:.85rem;display:block}.ic b{font-size:1.15rem}
+.ic.gt{background:var(--y2);border-color:var(--yb);flex:0 0 260px;text-align:right}.ic.gt b{font-size:1.6rem}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);color:#4b5767;font-size:.9rem;text-align:left;padding:14px 20px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:14px 20px;border-bottom:1px solid var(--line)}
+.n{text-align:right;font-variant-numeric:tabular-nums}.sno{color:var(--muted)}.name{font-weight:600}
+tbody tr:hover{background:#fafbfc}
+tfoot td{font-weight:700;background:var(--y2);border-bottom:0;border-top:1px solid var(--yb)}
+.foot{padding:12px 20px;color:var(--muted);font-size:.88rem;border-top:1px solid var(--line)}
+.empty{text-align:center;color:var(--muted);padding:50px 20px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.pg{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
+.pg .b{display:flex;gap:6px}
+.pg button{font:inherit;min-width:36px;padding:6px 10px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer}
+.pg button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.pg button:disabled{opacity:.4;cursor:default}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:30}
+.ov.on{display:flex}
+.modal{background:#fff;border-radius:16px;width:640px;padding:28px 30px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.mh h2{margin:0;font-size:1.3rem}
+.x{background:none;border:0;font-size:1.3rem;cursor:pointer;color:#44505f}
+.fl{font-weight:500;font-size:1.05rem;margin:0 0 8px;display:block}.req{color:#e11d1d;margin-left:6px}
+.sel{width:100%;font:inherit;padding:11px 14px;border:1px solid #d5d9e0;border-radius:12px;background:#fff;margin-bottom:20px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
+.chipbtn{font:inherit;font-size:1.05rem;padding:12px;border-radius:12px;border:1px solid var(--line);background:#f4f4f6;cursor:pointer;color:#344054}
+.chipbtn[aria-pressed="true"]{background:var(--y);border-color:var(--y);color:var(--ink);font-weight:500}
+.rng{text-align:center;color:#5b6778;font-size:.88rem;margin-bottom:22px}
+.cust{display:none;gap:10px;margin-bottom:16px}.cust.on{display:flex}.cust input{flex:1;font:inherit;padding:10px;border:1px solid #d5d9e0;border-radius:10px}
+.go{width:100%;font:inherit;font-weight:600;font-size:1.05rem;padding:15px;border-radius:12px;border:0;background:var(--y);cursor:pointer}
+.go:hover{background:#f2c900}
+.err{color:#e11d1d;font-size:.85rem;text-align:center;margin:-8px 0 12px;display:none}
+@media print{body{min-width:0;padding:0;background:#fff}.btns,.ov,.pg,.crumb button,.btn.v,.v-col{display:none!important}.pr{display:table-row!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="crumb" id="crumb"></div>
+      <h1 id="h1">Supplier-wise Purchase</h1><p class="sub" id="sub"></p>
+    </div>
+    <div class="btns"><button class="btn f" id="open">Search supplier report</button><button class="btn" id="xl">Export Excel</button><button class="btn p" id="prn">Export PDF</button></div>
+  </div>
+  <div class="ctx" id="ctx"></div>
+  <div id="out"></div>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="modal">
+  <div class="mh"><h2 id="mt">Filter Supplier Report</h2><button class="x" id="close" aria-label="Close">✕</button></div>
+  <label class="fl" for="site">Site</label>
+  <select class="sel" id="site"><option>All Sites</option><option>Lakeview Towers</option><option>Green Park Villas</option><option>City Mall Annex</option></select>
+  <label class="fl" for="sup">Supplier</label><select class="sel" id="sup"></select>
+  <span class="fl">Date Range<span class="req">*</span></span>
+  <div class="seg" id="seg"><button class="chipbtn" data-r="last" aria-pressed="false">Last Week</button><button class="chipbtn" data-r="this" aria-pressed="false">This Week</button><button class="chipbtn" data-r="custom" aria-pressed="false">Custom</button></div>
+  <div class="cust" id="cust"><input type="date" id="d1" aria-label="From date"><input type="date" id="d2" aria-label="To date"></div>
+  <div class="rng" id="rng"></div><div class="err" id="err">Pick both dates for a custom range.</div>
+  <button class="go" id="go">Search</button>
+</div></div>
+
+<script>
+const LV="Lakeview Towers",GP="Green Park Villas",CM="City Mall Annex";
+const S=[
+{n:"Kumar Steels",b:[[0,LV,[["TMT bar 12mm","kg",1200,64,0],["TMT bar 16mm","kg",900,63,1000]]],[2,CM,[["Binding wire","kg",120,78,0],["Steel plate","nos",40,950,0]]],[5,LV,[["TMT bar 12mm","kg",1600,64,0],["TMT bar 16mm","kg",1500,63,2000]]],[9,GP,[["TMT bar 8mm","kg",1000,65,0],["Binding wire","kg",80,78,0]]],[13,LV,[["TMT bar 12mm","kg",1400,64,0]]]]},
+{n:"Sri Balaji Cements",b:[[1,LV,[["Cement","bags",400,380,1500],["Concrete admixture","liter",150,210,0]]],[3,GP,[["Cement","bags",500,382,2000],["Fly ash","bags",300,120,0]]],[6,CM,[["Cement","bags",350,381,1000]]],[10,LV,[["Cement","bags",340,380,1500],["Fly ash","bags",200,120,0]]],[14,GP,[["Cement","bags",450,379,2000]]]]},
+{n:"Ravi Sand & Aggregates",b:[[0,GP,[["P-Sand","unit",120,1400,0]]],[4,LV,[["M-Sand","cum",80,1500,2000],["20mm metal","cum",60,1800,0]]],[7,CM,[["40mm metal","cum",40,1700,0],["M-Sand","cum",50,1500,0]]],[12,GP,[["P-Sand","unit",110,1400,0]]]]},
+{n:"Anand Bricks",b:[[1,GP,[["Clay brick","nos",12000,8.5,1500],["Fly ash brick","nos",6000,7,0]]],[5,GP,[["Clay brick","nos",22000,8.5,3000]]],[8,CM,[["Fly ash brick","nos",10000,7,0],["Clay brick","nos",8000,8.5,0]]],[13,GP,[["Clay brick","nos",20000,8.5,3000]]]]},
+{n:"Hardware & Electricals Co.",b:[[1,LV,[["Wire 1.5 sqmm","coil",20,1650,0],["Wire 2.5 sqmm","coil",15,2600,0],["Wire 4 sqmm","coil",8,4100,0],["PVC conduit 20mm","nos",120,48,0],["PVC conduit 25mm","nos",80,62,0],["Modular switch","nos",150,95,0],["Socket 5A","nos",100,120,0],["MCB 16A","nos",40,310,0],["MCB 32A","nos",20,420,0],["Distribution board","nos",10,1850,0],["LED panel light","nos",60,520,0],["Junction box","nos",90,38,0],["PVC pipe 4 inch","nos",30,620,0]]],[4,GP,[["PVC pipe 2 inch","nos",45,310,0],["CPVC pipe 1 inch","nos",60,280,0],["Elbow 1 inch","nos",150,22,0],["Tee 1 inch","nos",120,28,0],["Gate valve","nos",25,340,0],["Ball valve","nos",30,260,0],["Water tank 1000L","nos",3,7200,0],["Wash basin","nos",12,1450,0],["Western closet","nos",12,3100,0],["Bib cock","nos",40,210,0],["Shower set","nos",12,980,0],["PVC solvent cement","tin",18,340,0]]]]},
+{n:"Asian Paints Dealer",b:[[2,CM,[["Paint","liter",315,410,3000],["Primer","liter",80,260,0]]],[6,LV,[["Primer","liter",120,260,0],["Wall putty","bags",90,640,0]]],[11,GP,[["Paint","liter",150,410,1500],["Wall putty","bags",60,640,0]]]]}
+];
+const H=S.find(s=>s.n.startsWith("Hardware"));H.b[0][2]=H.b[0][2].concat(H.b[1][2]);H.b[1]=[6,GP,[["Cable tie","pkt",40,95,0],["Insulation tape","nos",60,35,0]]];
+const $=id=>document.getElementById(id),f=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const short=n=>n>=1e5?"₹"+(n/1e5).toFixed(1).replace(/\.0$/,"")+"L":n>=1e3?"₹"+Math.round(n/1e3)+"K":"₹"+Math.round(n);
+const day=a=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-a);return d};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dm=d=>String(d.getDate()).padStart(2,"0")+"-"+MON[d.getMonth()];
+const fmt=d=>String(d.getDate()).padStart(2,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+d.getFullYear();
+// global invoice numbers: oldest bill = INV-001
+const all=S.flatMap(s=>s.b.map(b=>({s,b}))).sort((a,c)=>c.b[0]-a.b[0]);all.forEach((x,i)=>x.b.no="INV-"+String(i+1).padStart(3,"0"));
+$("sup").innerHTML='<option>All Suppliers</option>'+S.map(s=>`<option>${s.n}</option>`).join("");
+
+let rg="all";
+function bounds(){
+  if(rg==="all"){const e=new Date();e.setHours(23,59,59);return[day(30),e]}
+  if(rg==="custom"){const a=$("d1").value,b=$("d2").value;return a&&b?[new Date(a+"T00:00"),new Date(b+"T23:59:59")]:null}
+  const d=new Date();d.setHours(0,0,0,0);const k=(d.getDay()+6)%7,a=new Date(d);a.setDate(d.getDate()-k-(rg==="last"?7:0));const b=new Date(a);b.setDate(a.getDate()+6);b.setHours(23,59,59);return[a,b]}
+function paint(){$("cust").classList.toggle("on",rg==="custom");const r=bounds();$("rng").textContent=r&&rg!=="all"?fmt(r[0])+" — "+fmt(r[1]):""}
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;rg=b.dataset.r;document.querySelectorAll("#seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("err").style.display="none";paint()});
+["d1","d2"].forEach(i=>$(i).onchange=paint);
+const showP=v=>$("ov").classList.toggle("on",v);
+$("open").onclick=()=>showP(true);$("close").onclick=()=>showP(false);
+$("ov").onclick=e=>{if(e.target.id==="ov")showP(false)};document.onkeydown=e=>{if(e.key==="Escape")showP(false)};
+
+let D=[],view="sup",cs=null,cb=null,page=1;const PS=10;
+function run(){
+  const r=bounds();if(!r){$("err").style.display="block";return}
+  const site=$("site").value,sel=$("sup").value;
+  D=S.filter(s=>sel==="All Suppliers"||s.n===sel).map(s=>{
+    const bills=s.b.map(x=>({no:x[0]===undefined?"":x.no,date:day(x[0]),site:x[1],items:x[2].map(m=>({name:m[0],unit:m[1],qty:m[2],amt:m[2]*m[3]-m[4]}))}))
+      .filter(b=>b.date>=r[0]&&b.date<=r[1]&&(site==="All Sites"||b.site===site)).map(b=>{b.amt=b.items.reduce((a,m)=>a+m.amt,0);return b}).sort((a,c)=>a.no.localeCompare(c.no));
+    return bills.length?{n:s.n,bills,sites:new Set(bills.map(b=>b.site)).size,amt:bills.reduce((a,b)=>a+b.amt,0)}:null}).filter(Boolean).sort((a,b)=>b.amt-a.amt);
+  $("ctx").innerHTML=`<span>Site: ${site}</span><span>Supplier: ${sel}</span><span>${rg==="all"?"Last 30 days (example records)":fmt(r[0])+" — "+fmt(r[1])}</span>`;
+  view="sup";showP(false);draw();
+}
+function draw(){
+  const c=$("crumb"),out=$("out");
+  if(!D.length){c.innerHTML="";out.innerHTML='<div class="empty">No purchases found for these filters. Try another site or date range.</div>';return}
+  if(view==="sup"){
+    c.innerHTML="";$("h1").textContent="Supplier-wise Purchase";$("sub").textContent="Total spend and materials supplied per vendor, across all sites.";
+    out.innerHTML=`<div class="panel"><table><thead><tr><th>S.No</th><th>Supplier</th><th class="n">Bills</th><th class="n">Sites</th><th class="n">Amount</th><th class="n v-col"></th></tr></thead><tbody>
+    ${D.map((s,i)=>`<tr><td class="sno">${i+1}</td><td class="name">${s.n}</td><td class="n">${s.bills.length}</td><td class="n">${s.sites}</td><td class="n" title="${f(s.amt)}"><b>${short(s.amt)}</b></td><td class="n v-col"><button class="btn v" data-s="${i}">View</button></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td colspan="2">Total</td><td class="n">${D.reduce((a,s)=>a+s.bills.length,0)}</td><td></td><td class="n">${short(D.reduce((a,s)=>a+s.amt,0))}</td><td class="v-col"></td></tr></tfoot></table>
+    <div class="foot">Click View to see all bills of a supplier.</div></div>`;
+  }else if(view==="bills"){
+    c.innerHTML=`<button data-go="sup">Supplier-wise Purchase</button><span>›</span><b>${cs.n}</b>`;
+    $("h1").textContent=cs.n;$("sub").textContent="All bills of this supplier";
+    out.innerHTML=`<div class="info"><div class="ic"><span>Bills</span><b>${cs.bills.length}</b></div><div class="ic"><span>Sites</span><b>${cs.sites}</b></div><div class="ic gt"><span>Total amount</span><b>${f(cs.amt)}</b></div></div>
+    <div class="panel"><table><thead><tr><th>Bill No</th><th>Date</th><th>Site</th><th class="n">Items</th><th class="n">Amount</th><th class="n v-col"></th></tr></thead><tbody>
+    ${cs.bills.map((b,i)=>`<tr><td class="name">${b.no}</td><td>${dm(b.date)}</td><td>${b.site}</td><td class="n">${b.items.length}</td><td class="n" title="${f(b.amt)}"><b>${short(b.amt)}</b></td><td class="n v-col"><button class="btn v" data-b="${i}">View Bill</button></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td colspan="3">Total</td><td class="n">${cs.bills.reduce((a,b)=>a+b.items.length,0)}</td><td class="n">${short(cs.amt)}</td><td class="v-col"></td></tr></tfoot></table></div>`;
+  }else{
+    c.innerHTML=`<button data-go="sup">Supplier-wise Purchase</button><span>›</span><button data-go="bills">${cs.n}</button><span>›</span><b>${cb.no}</b>`;
+    $("h1").textContent="Bill "+cb.no;$("sub").textContent="All materials in this bill";
+    const tp=Math.max(1,Math.ceil(cb.items.length/PS));page=Math.min(page,tp);
+    const a=(page-1)*PS,z=Math.min(a+PS,cb.items.length);
+    const nums=[...Array(tp)].map((_,i)=>`<button data-p="${i+1}" ${i+1===page?'aria-current="page"':""}>${i+1}</button>`).join("");
+    out.innerHTML=`<div class="info"><div class="ic"><span>Supplier</span><b>${cs.n}</b></div><div class="ic"><span>Date</span><b>${dm(cb.date)}</b></div><div class="ic"><span>Site</span><b>${cb.site}</b></div><div class="ic"><span>Items</span><b>${cb.items.length}</b></div><div class="ic gt"><span>Grand Total</span><b>${f(cb.amt)}</b></div></div>
+    <div class="panel"><table><thead><tr><th>S.No</th><th>Material</th><th class="n">Qty</th><th>Unit</th><th class="n">Amount</th></tr></thead><tbody>
+    ${cb.items.map((m,i)=>`<tr class="pr" style="${i>=a&&i<z?"":"display:none"}"><td class="sno">${i+1}</td><td class="name">${m.name}</td><td class="n">${m.qty.toLocaleString("en-IN")}</td><td>${m.unit}</td><td class="n">${f(m.amt)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td colspan="4">Grand Total</td><td class="n">${f(cb.amt)}</td></tr></tfoot></table>
+    <div class="pg"><span>Showing ${a+1}–${z} of ${cb.items.length} items</span><div class="b"><button data-p="${page-1}" ${page===1?"disabled":""}>‹ Prev</button>${nums}<button data-p="${page+1}" ${page===tp?"disabled":""}>Next ›</button></div></div></div>`;
+  }
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.s!==undefined){cs=D[+t.dataset.s];view="bills";draw()}
+  else if(t.dataset.b!==undefined){cb=cs.bills[+t.dataset.b];view="items";page=1;draw()}
+  else if(t.dataset.go){view=t.dataset.go;draw()}
+  else if(t.dataset.p&&!t.disabled){page=+t.dataset.p;draw()}});
+$("go").onclick=run;$("prn").onclick=()=>window.print();
+$("xl").onclick=()=>{if(!D.length)return;let h,rows,nm;
+  if(view==="sup"){nm="suppliers";h=["Supplier","Bills","Sites","Amount"];rows=D.map(s=>[s.n,s.bills.length,s.sites,Math.round(s.amt)])}
+  else if(view==="bills"){nm=cs.n+"-bills";h=["Bill No","Date","Site","Items","Amount"];rows=cs.bills.map(b=>[b.no,fmt(b.date),b.site,b.items.length,Math.round(b.amt)])}
+  else{nm=cb.no+"-materials";h=["Material","Qty","Unit","Amount"];rows=cb.items.map(m=>[m.name,m.qty,m.unit,Math.round(m.amt)]);rows.push(["Grand Total","","",Math.round(cb.amt)])}
+  const c=[h,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download=nm.replace(/\s+/g,"-").toLowerCase()+".csv";a.click()};
+paint();run();
+</script>
+</body>
+</html>

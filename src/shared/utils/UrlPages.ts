@@ -48,6 +48,8 @@ import SupervisorAttendanceListPage from "../features/report/pages/supervisor-at
 import AvailableMaterialReportPage from "../features/report/pages/available-material-report/AvailableMaterialReportPage";
 import InventoryStockReportPage from "../features/report/pages/inventory-stock-report/InventoryStockReportPage";
 import SiteExpenseReportPage from "../features/report/pages/site-expense-report/SiteExpenseReportPage";
+import SupplierPurchaseReportPage from "../features/report/pages/supplier-purchase-report/SupplierPurchaseReportPage";
+import WorkTypeReportPage from "../features/report/pages/work-type-report/WorkTypeReportPage";
 import RolesPage from "@/shared/features/rolesandrights/pages/role/RolePage";
 import PageRolePage from "@/shared/features/rolesandrights/pages/page-role/PageRole";
 import CuringTypeListPage from "../features/curing/pages/curing-type-list/CuringTypeListPage";
@@ -101,6 +103,8 @@ const UrlPages = {
   "/reports/available-material":       { page: AvailableMaterialReportPage,    allowedUserRoles: ALL_USERS },
   "/reports/inventory-stock":          { page: InventoryStockReportPage,       allowedUserRoles: ALL_USERS },
   "/reports/site-expense":             { page: SiteExpenseReportPage,          allowedUserRoles: ALL_USERS },
+  "/reports/supplier-purchase":        { page: SupplierPurchaseReportPage,     allowedUserRoles: ALL_USERS },
+  "/reports/work-rate-abstract":       { page: WorkTypeReportPage,             allowedUserRoles: ALL_USERS },
   "/workers":                          { page: WorkerListPage,                 allowedUserRoles: ALL_USERS },
   "/workers/create":                   { page: WorkerCreationPage,             allowedUserRoles: ALL_USERS },
   "/workers/:id/edit":                 { page: WorkerEditPage,                 allowedUserRoles: ALL_USERS },
