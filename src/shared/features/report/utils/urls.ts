@@ -24,4 +24,8 @@ const SiteExpenseReportUrls = {
   list: '/reports/site-expense',
 };
 
-export { WorkerReportUrls, AvailableMaterialReportUrls, SupervisorAttendanceUrls, InventoryStockReportUrls, SiteExpenseReportUrls };
+const SiteMaterialPurchaseReportUrls = {
+  list: '/reports/site-material-purchase',
+};
+
+export { WorkerReportUrls, AvailableMaterialReportUrls, SupervisorAttendanceUrls, InventoryStockReportUrls, SiteExpenseReportUrls, SiteMaterialPurchaseReportUrls };

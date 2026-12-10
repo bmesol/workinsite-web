@@ -1,0 +1,589 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Supplier Transactions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --bg:#F1ECE0;
+    --surface:#FFFFFF;
+    --surface-2:#FAF6EC;
+    --ink:#241F17;
+    --ink-muted:#6F6656;
+    --ink-faint:#9A9280;
+    --accent:#D9731A;
+    --accent-deep:#9C4A0A;
+    --accent-ink:#FFF4E9;
+    --line:#E7DECB;
+    --line-strong:#D8CCAF;
+    --cash:#1E8A54;
+    --cheque:#A8780C;
+    --bank:#2563A6;
+    --upi:#7C4FE0;
+    --pdf:#B8452E;
+    --shadow: 0 18px 40px -22px rgba(36,31,23,0.28);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#141109;
+      --surface:#1E1A12;
+      --surface-2:#251F15;
+      --ink:#F3ECDD;
+      --ink-muted:#B0A68D;
+      --ink-faint:#776E59;
+      --accent:#F1964F;
+      --accent-deep:#FFCB94;
+      --accent-ink:#2B1706;
+      --line:#352C1C;
+      --line-strong:#473A24;
+      --cash:#4ED398;
+      --cheque:#E0B24A;
+      --bank:#6FAEEF;
+      --upi:#B79BFF;
+      --pdf:#F0836A;
+      --shadow: 0 18px 40px -22px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#141109;
+    --surface:#1E1A12;
+    --surface-2:#251F15;
+    --ink:#F3ECDD;
+    --ink-muted:#B0A68D;
+    --ink-faint:#776E59;
+    --accent:#F1964F;
+    --accent-deep:#FFCB94;
+    --accent-ink:#2B1706;
+    --line:#352C1C;
+    --line-strong:#473A24;
+    --cash:#4ED398;
+    --cheque:#E0B24A;
+    --bank:#6FAEEF;
+    --upi:#B79BFF;
+    --pdf:#F0836A;
+    --shadow: 0 18px 40px -22px rgba(0,0,0,0.55);
+  }
+
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Work Sans', system-ui, sans-serif;
+    padding-block:28px;
+  }
+  .page{
+    max-width:1120px;
+    margin:0 auto;
+    padding-inline:20px;
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+  }
+
+  /* ---- tabs ---- */
+  .tabs{
+    display:inline-flex;
+    gap:4px;
+    padding:4px;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:999px;
+    align-self:flex-start;
+  }
+  .tab{
+    padding:8px 16px;
+    border-radius:999px;
+    border:none;
+    background:transparent;
+    color:var(--ink-muted);
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .tab.active{ background:var(--accent); color:var(--accent-ink); }
+
+  /* ---- top bar ---- */
+  .top-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:18px;
+    flex-wrap:wrap;
+    border-bottom:1px solid var(--line);
+    padding-bottom:18px;
+  }
+  .brand-mark{
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--accent-deep);
+  }
+  .top-bar h1{
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:800;
+    font-size:clamp(26px, 3.4vw, 34px);
+    margin:2px 0 4px;
+    text-wrap:balance;
+  }
+  .brand-sub{
+    margin:0;
+    font-size:13px;
+    color:var(--ink-muted);
+  }
+  .export-group{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .export-btn{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    padding:9px 14px;
+    border-radius:10px;
+    border:1px solid var(--line-strong);
+    background:var(--surface);
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .export-btn:hover{ box-shadow:var(--shadow); transform:translateY(-1px); }
+  .export-btn svg{ width:16px; height:16px; flex:none; }
+  .export-btn[data-kind="excel"] svg{ color:var(--cash); }
+  .export-btn[data-kind="pdf"] svg{ color:var(--pdf); }
+
+  /* ---- stat cards ---- */
+  .stat-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:14px;
+  }
+  .stat-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .stat-card.lead{
+    background:linear-gradient(135deg, var(--accent), var(--accent-deep));
+    border-color:transparent;
+    color:var(--accent-ink);
+    box-shadow:0 12px 26px -16px rgba(156,74,10,0.5);
+  }
+  .stat-label{
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+  }
+  .stat-card.lead .stat-label{ color:var(--accent-ink); opacity:0.85; }
+  .stat-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px;
+    font-weight:600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- filter bar ---- */
+  .filter-bar{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px 20px;
+    display:flex;
+    gap:16px;
+    align-items:flex-end;
+    flex-wrap:wrap;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    flex:1 1 160px;
+    min-width:0;
+  }
+  .field.chips-field{ flex:2 1 280px; }
+  .field > span{
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    font-weight:600;
+  }
+  .field select, .field input[type="date"]{
+    width:100%;
+    padding:9px 11px;
+    border-radius:9px;
+    border:1px solid var(--line-strong);
+    background:var(--surface-2);
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    font-size:13.5px;
+  }
+  .chip-row{ display:flex; gap:7px; flex-wrap:wrap; }
+  .chip{
+    padding:7px 12px;
+    border-radius:999px;
+    border:1px solid var(--line-strong);
+    background:var(--surface-2);
+    color:var(--ink-muted);
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .chip.active{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+
+  .filter-actions{ display:flex; gap:10px; margin-left:auto; }
+  .btn{
+    padding:10px 16px;
+    border-radius:10px;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+    border:1px solid transparent;
+    font-family:'Work Sans', sans-serif;
+    white-space:nowrap;
+  }
+  .btn-ghost{ background:var(--surface-2); color:var(--ink-muted); border-color:var(--line-strong); }
+  .btn-primary{ background:var(--accent-deep); color:var(--accent-ink); }
+
+  /* ---- table ---- */
+  .table-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    overflow:hidden;
+  }
+  .table-scroll{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; min-width:420px; }
+  th, td{ padding:12px 18px; text-align:left; border-bottom:1px solid var(--line); }
+  th{
+    background:var(--surface-2);
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+  }
+  th .arrow{ margin-left:4px; opacity:0.5; font-size:10px; }
+  th.active .arrow{ opacity:1; color:var(--accent-deep); }
+  td.num, th.num{ text-align:right; }
+  td.num{ font-family:'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; font-weight:600; }
+  tbody tr:hover{ background:var(--surface-2); }
+  .supplier-cell{ font-weight:600; }
+  .method-label{
+    display:inline-block;
+    font-size:11px;
+    font-weight:600;
+    padding:3px 9px;
+    border-radius:999px;
+  }
+  tfoot td{ font-weight:700; background:var(--surface-2); border-top:2px solid var(--line-strong); border-bottom:none; }
+  .empty-row td{ text-align:center; color:var(--ink-muted); padding:40px; }
+
+  /* ---- toast ---- */
+  .toast{
+    position:fixed;
+    right:20px;
+    bottom:20px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px 16px;
+    border-radius:12px;
+    background:var(--ink);
+    color:var(--bg);
+    font-size:13px;
+    font-weight:600;
+    box-shadow:0 14px 30px -14px rgba(0,0,0,0.45);
+    transform:translateY(16px);
+    opacity:0;
+    pointer-events:none;
+    transition:transform .22s ease, opacity .22s ease;
+    max-width:300px;
+    z-index:20;
+  }
+  .toast.show{ transform:translateY(0); opacity:1; }
+
+  @media (max-width: 760px){
+    .filter-actions{ margin-left:0; width:100%; }
+    .field{ flex:1 1 100%; }
+  }
+  @media (max-width: 480px){
+    .stat-grid{ grid-template-columns:1fr; }
+    .export-group{ width:100%; }
+    .export-btn{ flex:1 1 auto; justify-content:center; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .toast, .export-btn{ transition:none; }
+  }
+</style>
+
+<div class="page">
+  <section class="report" id="report-supplier">
+  <header class="top-bar">
+    <div>
+      <div class="brand-mark">WorkInSite</div>
+      <h1>Supplier Transactions</h1>
+      <p class="brand-sub">Payment ledger across all active suppliers &middot; Site: Perambur Residency, Phase 2</p>
+    </div>
+    <div class="export-group">
+      <button class="export-btn" data-kind="excel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><line x1="9.5" y1="9.5" x2="9.5" y2="20.5"/><line x1="15.5" y1="9.5" x2="15.5" y2="20.5"/></svg>
+        Export Excel
+      </button>
+      <button class="export-btn" data-kind="pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14.5 2.5V7H19"/><path d="M9 14.5v4M12 14.5v4M15 14.5v4"/></svg>
+        Download PDF
+      </button>
+    </div>
+  </header>
+
+  <section class="stat-grid">
+    <div class="stat-card lead">
+      <span class="stat-label">Total paid</span>
+      <span class="stat-value" id="statTotal">₹0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Suppliers paid</span>
+      <span class="stat-value" id="statSuppliers">0</span>
+    </div>
+  </section>
+
+  <section class="filter-bar">
+    <label class="field">
+      <span>Supplier</span>
+      <select id="supplierSelect">
+        <option value="">All suppliers</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>From date</span>
+      <input type="date" id="fromDate">
+    </label>
+    <label class="field">
+      <span>To date</span>
+      <input type="date" id="toDate">
+    </label>
+    <div class="field chips-field">
+      <span>Payment method</span>
+      <div class="chip-row" id="methodChips">
+        <button class="chip active" data-method="">All</button>
+        <button class="chip" data-method="Cash">Cash</button>
+        <button class="chip" data-method="Cheque">Cheque</button>
+        <button class="chip" data-method="Bank_Transfer">Bank transfer</button>
+        <button class="chip" data-method="UPI">UPI</button>
+      </div>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-ghost" id="resetBtn">Reset</button>
+      <button class="btn btn-primary" id="applyBtn">Search</button>
+    </div>
+  </section>
+
+  <section class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="date">Date<span class="arrow">▼</span></th>
+            <th data-sort="supplier">Supplier<span class="arrow">▼</span></th>
+            <th data-sort="method">Payment method<span class="arrow">▼</span></th>
+            <th data-sort="amount" class="num active">Amount<span class="arrow">▼</span></th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">Total (filtered)</td>
+            <td class="num" id="footTotal">₹0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits:0 });
+  function fmtMoney(n){ return '₹' + inr.format(Math.round(n)); }
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtDate(iso){
+    var p = iso.split('-');
+    return p[2] + ' ' + MONTHS[parseInt(p[1],10)-1] + ' ' + p[0];
+  }
+
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+
+  function initSupplierReport(){
+    var root = document.getElementById('report-supplier');
+    var DATA = [
+      { id:1,  supplier:"Shree Balaji Cement Agency", date:"2026-11-22", amount:92000,  method:"Bank_Transfer", remark:"Advance — 200 bags OPC 53 grade" },
+      { id:2,  supplier:"Om Steel & TMT Traders",       date:"2026-11-20", amount:184500, method:"Cheque",        remark:"TMT rods 12mm, 16mm — Block A columns" },
+      { id:3,  supplier:"Ganga Sand & Aggregates",      date:"2026-11-18", amount:27800,  method:"Cash",          remark:"River sand, 2 tipper loads" },
+      { id:4,  supplier:"Vinayaga Electricals",         date:"2026-11-15", amount:15420,  method:"UPI",           remark:"Conduit pipes + junction boxes" },
+      { id:5,  supplier:"SRM Paints & Hardware",        date:"2026-11-12", amount:38950,  method:"Cash",          remark:"Exterior emulsion + primer, 4th floor" },
+      { id:6,  supplier:"Murugan Timber Depot",         date:"2026-11-09", amount:61200,  method:"Bank_Transfer", remark:"Centering plywood sheets, 18mm" },
+      { id:7,  supplier:"Om Steel & TMT Traders",       date:"2026-11-05", amount:45000,  method:"Cash",          remark:"Binding wire + shuttering nails" },
+      { id:8,  supplier:"Shree Balaji Cement Agency",   date:"2026-11-02", amount:58000,  method:"Cheque",        remark:"Balance — October cement bill" },
+      { id:9,  supplier:"Ganga Sand & Aggregates",      date:"2026-10-29", amount:19650,  method:"UPI",           remark:"M-sand delivery, plastering work" },
+      { id:10, supplier:"Vinayaga Electricals",          date:"2026-10-24", amount:9800,   method:"Cash",          remark:"Site office wiring touch-up" },
+      { id:11, supplier:"SRM Paints & Hardware",        date:"2026-10-20", amount:12750,  method:"UPI",           remark:"Hardware — hinges, locks, handles" },
+      { id:12, supplier:"Murugan Timber Depot",         date:"2026-10-14", amount:33400,  method:"Bank_Transfer", remark:"Door frames — ground floor" }
+    ];
+
+    var methodMeta = {
+      Cash:           { label:"Cash",           css:"cash"   },
+      Cheque:         { label:"Cheque",         css:"cheque" },
+      Bank_Transfer:  { label:"Bank transfer",  css:"bank"   },
+      UPI:            { label:"UPI",            css:"upi"    }
+    };
+
+    var supplierSelect = root.querySelector('#supplierSelect');
+    var suppliers = Array.from(new Set(DATA.map(function(t){ return t.supplier; }))).sort();
+    suppliers.forEach(function(name){
+      var opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;
+      supplierSelect.appendChild(opt);
+    });
+
+    var minDate = DATA.reduce(function(m,t){ return t.date < m ? t.date : m; }, DATA[0].date);
+    var maxDate = DATA.reduce(function(m,t){ return t.date > m ? t.date : m; }, DATA[0].date);
+    var fromDate = root.querySelector('#fromDate');
+    var toDate = root.querySelector('#toDate');
+    fromDate.value = minDate;
+    toDate.value = maxDate;
+    fromDate.max = maxDate;
+    toDate.max = maxDate;
+
+    var state = { supplier:"", from:minDate, to:maxDate, method:"", sortKey:"amount", sortDir:-1 };
+
+    function getFiltered(){
+      return DATA.filter(function(t){
+        if (state.supplier && t.supplier !== state.supplier) return false;
+        if (state.method && t.method !== state.method) return false;
+        if (state.from && t.date < state.from) return false;
+        if (state.to && t.date > state.to) return false;
+        return true;
+      }).sort(function(a,b){
+        var av = a[state.sortKey], bv = b[state.sortKey];
+        if (av < bv) return -1 * state.sortDir;
+        if (av > bv) return 1 * state.sortDir;
+        return 0;
+      });
+    }
+
+    function render(){
+      var rows = getFiltered();
+      var total = rows.reduce(function(s,t){ return s + t.amount; }, 0);
+      var supplierCount = new Set(rows.map(function(t){ return t.supplier; })).size;
+
+      root.querySelector('#statTotal').textContent = fmtMoney(total);
+      root.querySelector('#statSuppliers').textContent = supplierCount;
+      root.querySelector('#footTotal').textContent = fmtMoney(total);
+
+      var body = root.querySelector('#ledgerBody');
+      body.innerHTML = '';
+
+      if (!rows.length){
+        var tr = document.createElement('tr');
+        tr.className = 'empty-row';
+        tr.innerHTML = '<td colspan="4">No supplier transactions match this filter.</td>';
+        body.appendChild(tr);
+        return;
+      }
+
+      rows.forEach(function(t){
+        var meta = methodMeta[t.method];
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + fmtDate(t.date) + '</td>' +
+          '<td class="supplier-cell">' + t.supplier + '</td>' +
+          '<td><span class="method-label" style="color:var(--' + meta.css + ');background:color-mix(in srgb, var(--' + meta.css + ') 16%, transparent)">' + meta.label + '</span></td>' +
+          '<td class="num">' + fmtMoney(t.amount) + '</td>';
+        body.appendChild(tr);
+      });
+    }
+
+    root.querySelectorAll('th[data-sort]').forEach(function(th){
+      th.addEventListener('click', function(){
+        var key = th.dataset.sort;
+        if (state.sortKey === key){ state.sortDir *= -1; }
+        else { state.sortKey = key; state.sortDir = -1; }
+        root.querySelectorAll('th[data-sort]').forEach(function(h){
+          h.classList.remove('active');
+          h.querySelector('.arrow').textContent = '▼';
+        });
+        th.classList.add('active');
+        th.querySelector('.arrow').textContent = state.sortDir === -1 ? '▼' : '▲';
+        render();
+      });
+    });
+
+    root.querySelector('#methodChips').addEventListener('click', function(e){
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      Array.from(this.children).forEach(function(c){ c.classList.remove('active'); });
+      chip.classList.add('active');
+    });
+
+    root.querySelector('#applyBtn').addEventListener('click', function(){
+      state.supplier = supplierSelect.value;
+      state.from = fromDate.value || minDate;
+      state.to = toDate.value || maxDate;
+      var activeChip = root.querySelector('#methodChips .chip.active');
+      state.method = activeChip ? activeChip.dataset.method : "";
+      render();
+    });
+
+    root.querySelector('#resetBtn').addEventListener('click', function(){
+      supplierSelect.value = "";
+      fromDate.value = minDate;
+      toDate.value = maxDate;
+      Array.from(root.querySelectorAll('#methodChips .chip')).forEach(function(c){ c.classList.remove('active'); });
+      root.querySelector('#methodChips .chip[data-method=""]').classList.add('active');
+      state.supplier = ""; state.from = minDate; state.to = maxDate; state.method = "";
+      render();
+    });
+
+    var exportNames = {
+      excel: 'SupplierTransactions_24Nov2026.xlsx',
+      pdf:   'SupplierTransactions_24Nov2026.pdf'
+    };
+    root.querySelectorAll('.export-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var kind = btn.dataset.kind;
+        showToast('UI concept — would download ' + exportNames[kind] + ' here.');
+      });
+    });
+
+    render();
+  }
+
+  initSupplierReport();
+})();
+</script>
+
+</body></html>

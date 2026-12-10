@@ -50,6 +50,7 @@ import InventoryStockReportPage from "../features/report/pages/inventory-stock-r
 import SiteExpenseReportPage from "../features/report/pages/site-expense-report/SiteExpenseReportPage";
 import SupplierPurchaseReportPage from "../features/report/pages/supplier-purchase-report/SupplierPurchaseReportPage";
 import WorkTypeReportPage from "../features/report/pages/work-type-report/WorkTypeReportPage";
+import SiteMaterialPurchaseReportPage from "../features/report/pages/site-material-purchase-report/SiteMaterialPurchaseReportPage";
 import SupplierTransactionReportPage from "../features/report/pages/supplier-transaction-report/SupplierTransactionReportPage";
 import ClientTransactionReportPage from "../features/report/pages/client-transaction-report/ClientTransactionReportPage";
 import RolesPage from "@/shared/features/rolesandrights/pages/role/RolePage";
@@ -107,6 +108,7 @@ const UrlPages = {
   "/reports/site-expense":             { page: SiteExpenseReportPage,          allowedUserRoles: ALL_USERS },
   "/reports/supplier-purchase":        { page: SupplierPurchaseReportPage,     allowedUserRoles: ALL_USERS },
   "/reports/work-rate-abstract":       { page: WorkTypeReportPage,             allowedUserRoles: ALL_USERS },
+  "/reports/site-material-purchase":   { page: SiteMaterialPurchaseReportPage, allowedUserRoles: ALL_USERS },
   "/reports/supplier-transaction":     { page: SupplierTransactionReportPage,  allowedUserRoles: ALL_USERS },
   "/reports/client-transaction":       { page: ClientTransactionReportPage,    allowedUserRoles: ALL_USERS },
   "/workers":                          { page: WorkerListPage,                 allowedUserRoles: ALL_USERS },
