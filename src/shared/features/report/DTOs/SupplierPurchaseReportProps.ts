@@ -1,36 +1,45 @@
-export interface SupplierBillInfo {
-  billNumber: string;
-  date: string;
-  gst?: string;
-}
+// ── Actual API response types ─────────────────────────────────────────────────
 
-// Material entry matching actual backend response
-export interface SupplierMaterialInfo {
+// A single material line within a purchase/bill
+export interface SupplierPurchaseMaterial {
   material: {
     id: number;
     name: string;
-    hsnCode?: string | null;
+    hsnCode?: string;
     unit: {
       id: number;
       name: string;
+      note?: string;
       isActive?: boolean;
-      note?: string | null;
     };
   };
-  totalQuantity: string | number;
-  totalAmount: string | number;
-  bills: SupplierBillInfo[];
+  rate: string;
+  receivedQuantity: string;
+  materialAmount: string;
 }
 
-// Site entry matching actual backend response
+// A purchase/bill record nested under a site
+export interface SupplierPurchaseRecord {
+  billNumber: string;
+  date: string;
+  gst?: string;
+  additionalCharges: number | string;
+  discount: number | string;
+  totalAmount: number | string;
+  materials: SupplierPurchaseMaterial[];
+}
+
+// Site entry — includes purchases[] only when fetched with SiteId filter
 export interface SupplierSiteInfo {
   id?: number;
   name?: string;
   // Legacy field names kept for any existing accessors
   siteId?: number;
   siteName?: string;
+  billsCount?: number;
   totalAmount?: number | string;
   materialsCount?: number;
+  purchases?: SupplierPurchaseRecord[];
 }
 
 export interface SupplierPurchaseReportItem {
@@ -40,7 +49,7 @@ export interface SupplierPurchaseReportItem {
   sitesCount: number;
   totalAmount: string | number;
   sites: SupplierSiteInfo[];
-  materials: SupplierMaterialInfo[];
+  materials?: SupplierMaterialInfo[];
 }
 
 export interface SupplierPurchaseReportResponse {
@@ -58,7 +67,30 @@ export interface SupplierPurchaseReportParams {
   ToDate: string;
 }
 
-// ── Legacy interfaces kept for the unused export helpers ─────────────────────
+// ── Kept for export helpers / legacy code ─────────────────────────────────────
+
+export interface SupplierBillInfo {
+  billNumber: string;
+  date: string;
+  gst?: string;
+}
+
+export interface SupplierMaterialInfo {
+  material: {
+    id: number;
+    name: string;
+    hsnCode?: string | null;
+    unit: {
+      id: number;
+      name: string;
+      isActive?: boolean;
+      note?: string | null;
+    };
+  };
+  totalQuantity: string | number;
+  totalAmount: string | number;
+  bills: SupplierBillInfo[];
+}
 
 export interface SupplierBillMaterialItem {
   material: {
@@ -78,4 +110,17 @@ export interface SupplierBillItem {
   site: { id: number; name: string };
   totalAmount: string | number;
   purchaseMaterials: SupplierBillMaterialItem[];
+}
+
+// Row shape used by SupplierMaterialsTable (third screen)
+export interface SupplierBillMaterialRow {
+  key: string;
+  billNumber: string;
+  materialName: string;
+  quantity: string | number;
+  unit: string;
+  rate: string | number;
+  additionalCharges: string | number;
+  discount: string | number;
+  totalAmount: string | number;
 }

@@ -7,6 +7,7 @@ import type { DateRange, DateRangeOption, SelectOption } from '../../DTOs/Worker
 import type {
   SupplierPurchaseReportItem,
   SupplierSiteInfo,
+  SupplierBillMaterialRow,
 } from '../../DTOs/SupplierPurchaseReportProps';
 
 interface ValidationError {
@@ -34,6 +35,9 @@ export function useSupplierPurchaseReport() {
   const [selectedSupplierId, setSelectedSupplierId] = useState<number | null>(null);
   const [selectedSiteIndex, setSelectedSiteIndex] = useState<number | null>(null);
 
+  const [billDetailRows, setBillDetailRows] = useState<SupplierBillMaterialRow[]>([]);
+  const [billDetailLoading, setBillDetailLoading] = useState(false);
+
   const [site, setSite] = useState<SelectOption>({ label: '', value: '' });
   const [supplier, setSupplier] = useState<SelectOption>({ label: '', value: '' });
   const [dateRange, setDateRange] = useState<DateRange>(defaultRange);
@@ -53,6 +57,7 @@ export function useSupplierPurchaseReport() {
     setLoading(true);
     setSelectedSupplierId(null);
     setSelectedSiteIndex(null);
+    setBillDetailRows([]);
     try {
       const res = await service.getSupplierPurchaseReport({
         SiteId: params.SiteId,
@@ -128,6 +133,7 @@ export function useSupplierPurchaseReport() {
     setErrors({ fromDate: '', toDate: '' });
     setSelectedSupplierId(null);
     setSelectedSiteIndex(null);
+    setBillDetailRows([]);
     void fetchReport({ FromDate: week.from, ToDate: week.to });
   };
 
@@ -156,16 +162,46 @@ export function useSupplierPurchaseReport() {
   const viewSupplier = (supplierId: number) => {
     setSelectedSupplierId(supplierId);
     setSelectedSiteIndex(null);
+    setBillDetailRows([]);
   };
 
-  const viewBill = (siteIndex: number) => setSelectedSiteIndex(siteIndex);
+  const viewBill = useCallback(async (siteIndex: number) => {
+    setSelectedSiteIndex(siteIndex);
+
+    const supplier = allItems.find((s) => s.supplierId === selectedSupplierId);
+    if (!supplier) return;
+
+    const site = supplier.sites?.[siteIndex];
+    // Fall back to 0 so the service omits SiteId rather than blocking the call entirely
+    const siteId = site?.id ?? site?.siteId ?? 0;
+
+    setBillDetailLoading(true);
+    setBillDetailRows([]);
+    try {
+      const rows = await service.getSupplierBillDetail(
+        supplier.supplierId,
+        siteId,
+        appliedDateRange.from,
+        appliedDateRange.to,
+      );
+      setBillDetailRows(rows);
+    } catch {
+      setBillDetailRows([]);
+    } finally {
+      setBillDetailLoading(false);
+    }
+  }, [allItems, selectedSupplierId, service, appliedDateRange]);
 
   const backToSuppliers = () => {
     setSelectedSupplierId(null);
     setSelectedSiteIndex(null);
+    setBillDetailRows([]);
   };
 
-  const backToBills = () => setSelectedSiteIndex(null);
+  const backToBills = () => {
+    setSelectedSiteIndex(null);
+    setBillDetailRows([]);
+  };
 
   const siteSelectOptions = siteOptions.map((s) => ({ label: s.name, value: String(s.id) }));
   const supplierSelectOptions = supplierOptions.map((s) => ({ label: s.name, value: String(s.id) }));
@@ -178,6 +214,8 @@ export function useSupplierPurchaseReport() {
     selectedSupplier,
     selectedSite,
     selectedSiteName,
+    billDetailRows,
+    billDetailLoading,
     viewSupplier,
     viewBill,
     backToSuppliers,

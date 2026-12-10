@@ -53,6 +53,8 @@ export default function SupplierPurchaseReportPage() {
     selectedSupplier,
     selectedSite,
     selectedSiteName,
+    billDetailRows,
+    billDetailLoading,
     viewSupplier,
     viewBill,
     backToSuppliers,
@@ -192,7 +194,7 @@ export default function SupplierPurchaseReportPage() {
         },
         {
           label: 'Materials',
-          value: String(selectedSupplier.materials?.length ?? 0),
+          value: billDetailLoading ? '…' : String(billDetailRows.length),
           icon: Package,
           card: 'bg-orange-50/50 border-orange-100',
           iconWrap: 'bg-orange-100',
@@ -201,7 +203,9 @@ export default function SupplierPurchaseReportPage() {
         },
         {
           label: 'Grand Total',
-          value: formatINR(selectedSupplier.totalAmount),
+          value: billDetailLoading
+            ? '…'
+            : formatINR(billDetailRows.reduce((s, r) => s + (parseFloat(String(r.totalAmount)) || 0), 0)),
           icon: IndianRupee,
           card: 'bg-emerald-50/50 border-emerald-100',
           iconWrap: 'bg-emerald-100',
@@ -367,7 +371,7 @@ export default function SupplierPurchaseReportPage() {
             </p>
           </div>
         ) : currentView === 'materials' && selectedSupplier ? (
-          <SupplierMaterialsTable supplier={selectedSupplier} />
+          <SupplierMaterialsTable rows={billDetailRows} loading={billDetailLoading} />
         ) : currentView === 'bills' && selectedSupplier ? (
           <SupplierBillsTable
             supplier={selectedSupplier}

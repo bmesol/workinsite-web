@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Package } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
-import type { SupplierPurchaseReportItem } from '../../DTOs/SupplierPurchaseReportProps';
+import { Skeleton } from '@/shared/components/ui/skeleton';
+import type { SupplierBillMaterialRow } from '../../DTOs/SupplierPurchaseReportProps';
 import { formatINR } from '@/shared/utils/formatters';
 
 const PAGE_SIZE = 10;
@@ -13,58 +14,37 @@ function getPageNumbers(current: number, total: number): (number | '...')[] {
   return [1, '...', current - 1, current, current + 1, '...', total];
 }
 
-interface ExpandedRow {
-  key: string;
-  billNumber: string;
-  date: string;
-  materialName: string;
-  unit: string;
-  totalQuantity: string | number;
-  totalAmount: string | number;
-}
-
-function buildRows(supplier: SupplierPurchaseReportItem): ExpandedRow[] {
-  const rows: ExpandedRow[] = [];
-  for (const m of supplier.materials ?? []) {
-    const name = m.material?.name ?? '—';
-    const unit = m.material?.unit?.name ?? '—';
-    if (m.bills && m.bills.length > 0) {
-      m.bills.forEach((b, bi) => {
-        rows.push({
-          key: `${m.material?.id ?? name}-${bi}`,
-          billNumber: b.billNumber ?? '—',
-          date: b.date ?? '—',
-          materialName: name,
-          unit,
-          totalQuantity: m.totalQuantity,
-          totalAmount: m.totalAmount,
-        });
-      });
-    } else {
-      rows.push({
-        key: `${m.material?.id ?? name}-0`,
-        billNumber: '—',
-        date: '—',
-        materialName: name,
-        unit,
-        totalQuantity: m.totalQuantity,
-        totalAmount: m.totalAmount,
-      });
-    }
-  }
-  return rows;
-}
-
 interface SupplierMaterialsTableProps {
-  supplier: SupplierPurchaseReportItem;
+  rows: SupplierBillMaterialRow[];
+  loading?: boolean;
 }
 
-export function SupplierMaterialsTable({ supplier }: SupplierMaterialsTableProps) {
+export function SupplierMaterialsTable({ rows, loading }: SupplierMaterialsTableProps) {
   const [page, setPage] = useState(1);
   const th = 'px-3 py-3 font-semibold text-slate-600 whitespace-nowrap';
   const thStyle = { fontSize: 'var(--font-xs)' };
 
-  const rows = buildRows(supplier);
+  useEffect(() => {
+    setPage(1);
+  }, [rows]);
+
+  if (loading) {
+    return (
+      <div className="space-y-2 mt-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex gap-3 px-2 py-3 border-b border-slate-100">
+            <Skeleton className="h-4 w-6" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-24" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (rows.length === 0) {
     return (
@@ -72,7 +52,7 @@ export function SupplierMaterialsTable({ supplier }: SupplierMaterialsTableProps
         <Package size={48} className="mb-4 opacity-30" />
         <p className="font-semibold text-slate-500">No material details available</p>
         <p className="mt-1 text-center max-w-xs" style={{ fontSize: 'var(--font-sm)' }}>
-          Material-level data will be available once the backend provides the details.
+          No purchase materials were found for the selected site.
         </p>
       </div>
     );
@@ -84,18 +64,21 @@ export function SupplierMaterialsTable({ supplier }: SupplierMaterialsTableProps
   const end = Math.min(start + PAGE_SIZE, rows.length);
   const pageRows = rows.slice(start, end);
 
+  const grandTotal = rows.reduce((sum, r) => sum + (parseFloat(String(r.totalAmount)) || 0), 0);
+
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white">
-        <table className="w-full border-collapse min-w-[720px]" style={{ fontSize: 'var(--font-sm)' }}>
+        <table className="w-full border-collapse min-w-[860px]" style={{ fontSize: 'var(--font-sm)' }}>
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200">
               <th className={`${th} text-center`} style={thStyle}>S.No</th>
               <th className={`${th} text-left`} style={thStyle}>Bill No</th>
-              <th className={`${th} text-left`} style={thStyle}>Date</th>
-              <th className={`${th} text-left`} style={thStyle}>Material</th>
-              <th className={`${th} text-left`} style={thStyle}>Unit</th>
+              <th className={`${th} text-left`} style={thStyle}>Material Name</th>
               <th className={`${th} text-right`} style={thStyle}>Quantity</th>
+              <th className={`${th} text-right`} style={thStyle}>Rate</th>
+              <th className={`${th} text-right`} style={thStyle}>Additional Charges</th>
+              <th className={`${th} text-right`} style={thStyle}>Discount Amount</th>
               <th className={`${th} text-right`} style={thStyle}>Total Amount</th>
             </tr>
           </thead>
@@ -111,16 +94,23 @@ export function SupplierMaterialsTable({ supplier }: SupplierMaterialsTableProps
                 <td className="px-3 py-2.5 text-slate-600 tabular-nums" style={{ fontSize: 'var(--font-xs)' }}>
                   {row.billNumber}
                 </td>
-                <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap" style={{ fontSize: 'var(--font-xs)' }}>
-                  {row.date}
+                <td className="px-3 py-2.5 font-medium text-slate-800">
+                  {row.materialName}
                 </td>
-                <td className="px-3 py-2.5 font-medium text-slate-800">{row.materialName}</td>
-                <td className="px-3 py-2.5 text-slate-600">{row.unit}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
-                  {row.totalQuantity != null ? Number(row.totalQuantity).toLocaleString('en-IN') : '—'}
+                  {`${Number(row.quantity).toLocaleString('en-IN')} ${row.unit}`}
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
+                  {formatINR(row.rate)}
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
+                  {formatINR(row.additionalCharges)}
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
+                  {formatINR(row.discount)}
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums font-medium text-emerald-700">
-                  {row.totalAmount != null ? formatINR(row.totalAmount) : '—'}
+                  {formatINR(row.totalAmount)}
                 </td>
               </tr>
             ))}
@@ -128,11 +118,11 @@ export function SupplierMaterialsTable({ supplier }: SupplierMaterialsTableProps
           <tfoot>
             <tr className="bg-slate-50 border-t border-slate-200 font-semibold">
               <td className="px-3 py-2.5 text-slate-600 text-center" style={{ fontSize: 'var(--font-xs)' }} />
-              <td className="px-3 py-2.5 text-slate-600" style={{ fontSize: 'var(--font-xs)' }} colSpan={5}>
+              <td className="px-3 py-2.5 text-slate-600" style={{ fontSize: 'var(--font-xs)' }} colSpan={6}>
                 Grand Total
               </td>
               <td className="px-3 py-2.5 text-right tabular-nums text-emerald-700">
-                {formatINR(supplier.totalAmount)}
+                {formatINR(grandTotal)}
               </td>
             </tr>
           </tfoot>

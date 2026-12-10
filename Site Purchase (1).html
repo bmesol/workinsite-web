@@ -1,0 +1,412 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Site Purchase</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  :root{
+    --bg:#EEF1F3;
+    --surface:#FFFFFF;
+    --surface-2:#F6F8F9;
+    --ink:#16202B;
+    --ink-2:#45525F;
+    --muted:#6E7A86;
+    --line:#DAE1E6;
+    --line-strong:#C3CCD2;
+    --accent:#CE7F16;
+    --accent-ink:#2A1900;
+    --accent-soft:#FBEAD0;
+    --bar-track:#E4E9EB;
+    --focus:#2F6FB3;
+    --font-display:'Barlow Condensed',system-ui,sans-serif;
+    --font-body:'Public Sans',system-ui,sans-serif;
+    --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0E151D; --surface:#161F29; --surface-2:#1C2733;
+      --ink:#E8EDF1; --ink-2:#AEBAC5; --muted:#7E8C99;
+      --line:#2A3744; --line-strong:#374553;
+      --accent:#E9A23E; --accent-ink:#2A1900; --accent-soft:#3A2B14;
+      --bar-track:#222E3A; --focus:#6FA8DC;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0E151D; --surface:#161F29; --surface-2:#1C2733;
+    --ink:#E8EDF1; --ink-2:#AEBAC5; --muted:#7E8C99;
+    --line:#2A3744; --line-strong:#374553;
+    --accent:#E9A23E; --accent-ink:#2A1900; --accent-soft:#3A2B14;
+    --bar-track:#222E3A; --focus:#6FA8DC;
+  }
+
+  *{box-sizing:border-box;}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font-body);padding:28px 16px 56px;display:flex;justify-content:center;}
+  .page{width:100%;max-width:1040px;display:flex;flex-direction:column;gap:22px;}
+  .fnum{font-variant-numeric:tabular-nums;}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+
+  /* ---------- Header ---------- */
+  .masthead{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:14px;}
+  .masthead h1{font-family:var(--font-display);font-weight:700;font-size:clamp(28px,5vw,40px);line-height:1.02;letter-spacing:.2px;margin:0;text-wrap:balance;}
+  .masthead .kicker{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;}
+  .masthead .period{font-family:var(--font-mono);font-size:13px;color:var(--ink-2);text-align:right;}
+  .sample-flag{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent);border-radius:4px;padding:3px 8px;margin-top:8px;}
+  :root[data-theme="dark"] .sample-flag{color:var(--accent);}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .sample-flag{color:var(--accent);} }
+  .sample-flag::before{content:"●";font-size:8px;color:var(--accent);}
+
+  /* ---------- Summary tiles ---------- */
+  .summary{display:grid;grid-template-columns:1.5fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  @media (max-width:640px){ .summary{grid-template-columns:1fr;} }
+  .tile{background:var(--surface);padding:16px 18px;display:flex;flex-direction:column;gap:6px;}
+  .tile .label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .tile .value{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:.2px;}
+  .tile.hero .value{color:var(--accent);font-size:30px;}
+  .tile .sub{font-size:12px;color:var(--ink-2);font-family:var(--font-mono);}
+
+  /* ---------- Section headings ---------- */
+  .section-head{display:flex;align-items:baseline;gap:10px;margin:4px 0 0;}
+  .section-head h2{font-family:var(--font-display);font-weight:600;font-size:20px;margin:0;}
+  .section-head .count{font-family:var(--font-mono);font-size:12px;color:var(--muted);}
+
+  /* ---------- Filter bar ---------- */
+  .filter-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;}
+  .filter-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1;}
+  .field label{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .field select,.field input{
+    font-family:var(--font-body);font-size:13.5px;color:var(--ink);
+    background:var(--surface-2);border:1px solid var(--line-strong);border-radius:5px;
+    padding:8px 10px;height:38px;
+  }
+  .field select:focus,.field input:focus{border-color:var(--accent);}
+  .field.grow{flex:1.4;}
+  .reset-btn{
+    height:38px;padding:0 16px;border-radius:5px;border:1px solid var(--line-strong);
+    background:var(--surface-2);color:var(--ink-2);font-family:var(--font-body);font-weight:600;font-size:13px;
+    cursor:pointer;white-space:nowrap;
+  }
+  .reset-btn:hover{border-color:var(--accent);color:var(--accent-ink);}
+  :root[data-theme="dark"] .reset-btn:hover{color:var(--accent);}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .reset-btn:hover{color:var(--accent);} }
+
+  /* ---------- Table ---------- */
+  .table-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;}
+  th,td{padding:9px 16px;text-align:left;font-size:13.5px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  thead th{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line-strong);position:sticky;top:0;background:var(--surface);}
+  td.num,th.num{text-align:right;font-family:var(--font-mono);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:var(--surface-2);}
+  .site-tag{font-size:11.5px;color:var(--ink-2);}
+  tfoot td{font-weight:600;border-top:1px solid var(--line-strong);border-bottom:none;background:var(--surface-2);}
+  tfoot td.num{font-family:var(--font-mono);color:var(--accent-ink);}
+  :root[data-theme="dark"] tfoot td.num{color:var(--accent);}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) tfoot td.num{color:var(--accent);} }
+  .empty-row td{text-align:center;color:var(--muted);padding:26px;font-family:var(--font-mono);font-size:12.5px;}
+
+  footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:var(--font-mono);font-size:11px;color:var(--muted);padding-top:4px;}
+
+  /* ---------- History icon + history modal ---------- */
+  .history-btn{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:22px;height:22px;margin-left:6px;vertical-align:-5px;
+    background:none;border:none;border-radius:5px;padding:0;
+    color:var(--muted);cursor:pointer;
+  }
+  .history-btn:hover,.history-btn:focus-visible{color:var(--accent);background:var(--accent-soft);}
+  .history-btn svg{width:15px;height:15px;display:block;}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(10,14,18,.52);
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;z-index:50;
+  }
+  .modal-panel{
+    background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;
+    width:100%;max-width:420px;max-height:90vh;overflow-y:auto;
+    padding:20px 22px 22px;box-shadow:0 20px 48px rgba(0,0,0,.28);
+  }
+  .modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .modal-kicker{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+  .modal-close{
+    background:none;border:none;color:var(--muted);font-size:22px;line-height:1;
+    cursor:pointer;padding:2px 6px;border-radius:5px;
+  }
+  .modal-close:hover{color:var(--ink);background:var(--surface-2);}
+  .modal-title{font-family:var(--font-display);font-weight:600;font-size:21px;margin:6px 0 16px;text-wrap:balance;}
+
+  table.history-table{width:100%;border-collapse:collapse;margin-top:4px;}
+  table.history-table th{
+    font-family:var(--font-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;text-align:left;padding:7px 4px;border-bottom:1px solid var(--line-strong);
+  }
+  table.history-table th.num,table.history-table td.num{text-align:right;}
+  table.history-table td{padding:8px 4px;font-size:13.5px;font-family:var(--font-mono);border-bottom:1px solid var(--line);}
+  table.history-table tr:last-child td{border-bottom:none;}
+</style>
+
+<div class="page">
+
+  <div class="masthead">
+    <div>
+      <p class="kicker">Material Procurement &middot; All Active Sites</p>
+      <h1>Site-wise Material Purchase Report</h1>
+      <span class="sample-flag">Sample data &middot; layout preview</span>
+    </div>
+    <div class="period">FY 2026&ndash;27<br>01 Apr &ndash; 25 Nov 2026</div>
+  </div>
+
+  <div class="summary">
+    <div class="tile hero">
+      <span class="label">Total Purchased Amount</span>
+      <span class="value fnum" id="hero-total">₹1,54,407</span>
+    </div>
+    <div class="tile">
+      <span class="label">Sites Covered</span>
+      <span class="value fnum">5</span>
+      <span class="sub">active</span>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>Purchase Report</h2>
+    <span class="count">filter by site, material or date &middot; click &#9201; for purchase history</span>
+  </div>
+
+  <div class="filter-card">
+    <div class="filter-row">
+      <div class="field grow">
+        <label for="f-site">Site</label>
+        <select id="f-site"><option value="">All Sites</option></select>
+      </div>
+      <div class="field grow">
+        <label for="f-material">Material</label>
+        <select id="f-material"><option value="">All Materials</option></select>
+      </div>
+      <div class="field">
+        <label for="f-from">From</label>
+        <input type="date" id="f-from" min="2026-04-01" max="2026-11-25" value="2026-04-01">
+      </div>
+      <div class="field">
+        <label for="f-to">To</label>
+        <input type="date" id="f-to" min="2026-04-01" max="2026-11-25" value="2026-11-25">
+      </div>
+      <button class="reset-btn" id="f-reset" type="button">Reset filters</button>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Site</th><th>Material</th>
+            <th class="num">Quantity</th><th>Unit</th>
+            <th class="num">Rate/Unit (₹)</th><th class="num">Total Amount (₹)</th>
+          </tr>
+        </thead>
+        <tbody id="m-tbody"></tbody>
+        <tfoot><tr><td colspan="6">Total (filtered)</td><td class="num fnum" id="m-foot-total">1,54,407</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <span>Generated 25 Nov 2026 &middot; Workinsite Procurement</span>
+    <span>Sample figures for layout only &mdash; replace with live /sites &amp; /purchases data</span>
+  </footer>
+
+</div>
+
+<div class="modal-overlay" id="history-overlay" hidden>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div class="modal-head">
+      <span class="modal-kicker">Purchase History</span>
+      <button class="modal-close" id="history-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <h3 class="modal-title" id="history-title"></h3>
+    <table class="history-table">
+      <thead><tr><th>Purchase Date</th><th class="num">Quantity</th><th class="num">Rate (₹)</th></tr></thead>
+      <tbody id="history-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  var rows = [
+    ["2026-04-18","Lakeview Business Park","Cement, OPC 53 Grade",15,"bags",375],
+    ["2026-05-14","Lakeview Business Park","Concrete Blocks (200mm)",400,"nos",42],
+    ["2026-06-02","Lakeview Business Park","TMT Steel Bars, Fe 500",250,"kg",61],
+    ["2026-09-10","Lakeview Business Park","Vitrified Flooring Tiles",120,"sq.ft",68],
+
+    ["2026-04-25","Riverside Industrial Shed","Cement, OPC 53 Grade",12,"bags",378],
+    ["2026-05-22","Riverside Industrial Shed","TMT Steel Bars, Fe 500",300,"kg",59],
+    ["2026-07-03","Riverside Industrial Shed","MS Structural Steel (Angles)",150,"kg",68],
+    ["2026-08-11","Riverside Industrial Shed","Aggregate, 20mm",3,"tonnes",1150],
+
+    ["2026-04-30","Silver Oak Apartments","Cement, OPC 53 Grade",18,"bags",382],
+    ["2026-05-28","Silver Oak Apartments","Red Clay Bricks",800,"nos",7.8],
+    ["2026-06-15","Silver Oak Apartments","TMT Steel Bars, Fe 500",200,"kg",60],
+    ["2026-09-02","Silver Oak Apartments","Aggregate, 20mm",2,"tonnes",1180],
+    ["2026-10-07","Silver Oak Apartments","Copper Cable, 2.5 sq.mm",60,"mtr",38],
+
+    ["2026-04-12","Greenfield Residency – Phase 2","Cement, OPC 53 Grade",10,"bags",380],
+    ["2026-05-05","Greenfield Residency – Phase 2","TMT Steel Bars, Fe 500",150,"kg",62],
+    ["2026-06-20","Greenfield Residency – Phase 2","Red Clay Bricks",1000,"nos",7.5],
+    ["2026-07-19","Greenfield Residency – Phase 2","Aggregate, 20mm",2,"tonnes",1200],
+    ["2026-07-20","Greenfield Residency – Phase 2","River Sand",2,"tonnes",1450],
+
+    ["2026-04-08","Orchid Heights","Cement, OPC 53 Grade",10,"bags",390],
+    ["2026-05-09","Orchid Heights","TMT Steel Bars, Fe 500",100,"kg",63],
+    ["2026-06-11","Orchid Heights","River Sand",1,"tonnes",1500],
+    ["2026-08-14","Orchid Heights","PVC Plumbing Pipes",30,"mtr",95],
+    ["2026-10-20","Orchid Heights","Exterior Emulsion Paint",8,"ltr",310]
+  ].map(function(r){
+    return { date:r[0], site:r[1], material:r[2], qty:r[3], unit:r[4], rate:r[5], amount:r[3]*r[5] };
+  });
+
+  function plain(n){
+    return Math.round(n).toLocaleString('en-IN');
+  }
+
+  var siteSel = document.getElementById('f-site');
+  var matSel = document.getElementById('f-material');
+  var fromInp = document.getElementById('f-from');
+  var toInp = document.getElementById('f-to');
+  var mTbody = document.getElementById('m-tbody');
+  var footTotalEl = document.getElementById('m-foot-total');
+  var heroTotalEl = document.getElementById('hero-total');
+
+  function uniqueInOrder(key){
+    var seen = {}, out = [];
+    rows.forEach(function(r){ if(!seen[r[key]]){ seen[r[key]]=1; out.push(r[key]); } });
+    return out;
+  }
+  uniqueInOrder('site').sort().forEach(function(s){
+    var o = document.createElement('option'); o.value = s; o.textContent = s; siteSel.appendChild(o);
+  });
+  uniqueInOrder('material').sort().forEach(function(m){
+    var o = document.createElement('option'); o.value = m; o.textContent = m; matSel.appendChild(o);
+  });
+
+  var HISTORY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle>' +
+    '<path d="M12 7v5l3 3"></path></svg>';
+
+  function render(){
+    var site = siteSel.value, material = matSel.value;
+    var from = fromInp.value, to = toInp.value;
+    var filtered = rows.filter(function(r){
+      if(site && r.site !== site) return false;
+      if(material && r.material !== material) return false;
+      if(from && r.date < from) return false;
+      if(to && r.date > to) return false;
+      return true;
+    });
+
+    var byMaterial = {};
+    var order = [];
+    filtered.forEach(function(r){
+      if(!byMaterial[r.material]){
+        byMaterial[r.material] = { material:r.material, unit:r.unit, qty:0, amount:0, lines:[] };
+        order.push(r.material);
+      }
+      var m = byMaterial[r.material];
+      m.qty += r.qty;
+      m.amount += r.amount;
+      m.lines.push(r);
+    });
+    var summary = order.map(function(name){ return byMaterial[name]; });
+    summary.sort(function(a,b){ return b.amount - a.amount; });
+
+    mTbody.innerHTML = '';
+    if(summary.length === 0){
+      var tr = document.createElement('tr');
+      tr.className = 'empty-row';
+      tr.innerHTML = '<td colspan="7">No materials match these filters.</td>';
+      mTbody.appendChild(tr);
+    } else {
+      summary.forEach(function(m){
+        var lastLine = m.lines.reduce(function(latest, r){
+          return (!latest || r.date > latest.date) ? r : latest;
+        }, null);
+        var historyBtn = '<button class="history-btn" type="button" data-history="' + m.material +
+          '" title="View purchase history" aria-label="View purchase history for ' + m.material + '">' +
+          HISTORY_ICON + '</button>';
+
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td class="fnum">' + lastLine.date.split('-').reverse().join('-') + '</td>' +
+          '<td class="site-tag">' + lastLine.site + '</td>' +
+          '<td>' + m.material + historyBtn + '</td>' +
+          '<td class="num fnum">' + m.qty.toLocaleString('en-IN') + '</td>' +
+          '<td>' + m.unit + '</td>' +
+          '<td class="num fnum">' + lastLine.rate.toLocaleString('en-IN') + '</td>' +
+          '<td class="num fnum">' + plain(m.amount) + '</td>';
+        mTbody.appendChild(tr);
+      });
+    }
+
+    var total = filtered.reduce(function(sum,r){ return sum + r.amount; }, 0);
+    footTotalEl.textContent = plain(total);
+    heroTotalEl.textContent = '₹' + plain(total);
+  }
+
+  mTbody.addEventListener('click', function(e){
+    var historyBtn = e.target.closest('.history-btn');
+    if(!historyBtn) return;
+    openHistory(historyBtn.getAttribute('data-history'));
+  });
+
+  [siteSel, matSel, fromInp, toInp].forEach(function(el){
+    el.addEventListener('change', render);
+  });
+  document.getElementById('f-reset').addEventListener('click', function(){
+    siteSel.value = ''; matSel.value = '';
+    fromInp.value = '2026-04-01'; toInp.value = '2026-11-25';
+    render();
+  });
+
+  /* ---------- Purchase history modal ---------- */
+  var historyOverlay = document.getElementById('history-overlay');
+  var historyTbody = document.getElementById('history-tbody');
+  var historyLastFocused = null;
+
+  function openHistory(material){
+    var lines = rows.filter(function(r){ return r.material === material; })
+      .slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+
+    document.getElementById('history-title').textContent = material;
+    historyTbody.innerHTML = lines.map(function(r){
+      return '<tr>' +
+        '<td class="fnum">' + r.date.split('-').reverse().join('-') + '</td>' +
+        '<td class="num fnum">' + r.qty.toLocaleString('en-IN') + ' ' + r.unit + '</td>' +
+        '<td class="num fnum">' + r.rate.toLocaleString('en-IN') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    historyLastFocused = document.activeElement;
+    historyOverlay.hidden = false;
+    document.getElementById('history-close').focus();
+  }
+
+  function closeHistory(){
+    historyOverlay.hidden = true;
+    if(historyLastFocused && typeof historyLastFocused.focus === 'function') historyLastFocused.focus();
+  }
+
+  document.getElementById('history-close').addEventListener('click', closeHistory);
+  historyOverlay.addEventListener('click', function(e){
+    if(e.target === historyOverlay) closeHistory();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !historyOverlay.hidden) closeHistory();
+  });
+
+  render();
+})();
+</script>
+
+</body></html>
