@@ -144,6 +144,8 @@ const MenuItems: Record<string, MenuItem> = {
       "Supplier Purchase Report",
       "Work Rate Abstract",
       "Site Material Purchase Report",
+      "Supplier Transaction Report",
+      "Client Transaction Report",
     ],
     children: [
       { label: "Worker Report", href: "/reports/worker", permissionKey: "Worker Report" },
@@ -154,6 +156,8 @@ const MenuItems: Record<string, MenuItem> = {
       { label: "Supplier Purchase Report", href: "/reports/supplier-purchase", permissionKey: "Supplier Purchase Report" },
       { label: "Work Rate Abstract", href: "/reports/work-rate-abstract", permissionKey: "Work Rate Abstract" },
       { label: "Site Purchase Report", href: "/reports/site-material-purchase", permissionKey: "Site Material Purchase Report" },
+      { label: "Supplier Transaction Report", href: "/reports/supplier-transaction", permissionKey: "Supplier Transaction Report" },
+      { label: "Client Transaction Report", href: "/reports/client-transaction", permissionKey: "Client Transaction Report" },
     ],
   },
   "/task": {
