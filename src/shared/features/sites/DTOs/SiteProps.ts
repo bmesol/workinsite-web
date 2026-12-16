@@ -29,8 +29,10 @@ interface Site {
   contact: Contact;
   supervisors: User[];
   status: string;
-  wageType: { id: number; name: string; isActive: boolean }; // 👈 add
-
+  wageType: { id: number; name: string; isActive: boolean };
+  // Subscription fields — present when the site-service response includes them.
+  isPaidForCurrentMonth?: boolean | null;
+  accessLevel?: string | null;
 }
 
 export type { SiteCreationRequest, SiteUpdationRequest, Site };

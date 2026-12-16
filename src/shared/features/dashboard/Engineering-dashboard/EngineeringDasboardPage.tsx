@@ -9,6 +9,7 @@ import type { Task } from "@/shared/features/task/DTOs/TaskProps";
 import type { Site } from "@/shared/features/sites/DTOs/SiteProps";
 import { useLanguage } from "@/shared/hooks/useLanguageContext";
 import { SITE_STATUS } from "@/shared/constants/appEnums";
+import { SubscriptionBanner } from "@/shared/features/subscription/components/SubscriptionBanner/SubscriptionBanner";
 
 // ── Shared components ─────────────────────────────────────────────────────────
 import DashboardStatCard from "@/shared/components/DashboardStatCard/DashboardStatCard";
@@ -314,6 +315,8 @@ const EngineerDashboard = () => {
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 md:px-6 py-4 md:py-6 space-y-4 md:space-y-6">
+        <SubscriptionBanner sites={sites} />
+
         {/* ══ TODAY AT A GLANCE ══ */}
         <section>
           <p

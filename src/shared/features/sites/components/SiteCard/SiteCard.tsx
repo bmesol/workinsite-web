@@ -1,10 +1,18 @@
 import { Card } from "@/shared/components/ui/card";
-import { MapPin, Share2, Phone, ChevronRight, User, Copy, Check } from "lucide-react";
+import { MapPin, Share2, Phone, ChevronRight, User, Copy, Check, CircleAlert } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { ContactTypes } from "../../../contacts/DTOs/ContactProps";
 import type { Site } from "../../DTOs/SiteProps.ts";
 import React, { useState } from "react";
-import { getSiteStatusColor } from "../../utils/siteStatus";
+import { SITE_STATUS } from "@/shared/constants/appEnums";
+
+// Status pill — one entry per status value, defined once.
+const STATUS_PILL: Record<string, { bg: string; text: string; dot: string }> = {
+  [SITE_STATUS.YET_TO_START]: { bg: "bg-yellow-50",  text: "text-yellow-600", dot: "bg-yellow-400" },
+  [SITE_STATUS.WORKING]:      { bg: "bg-green-100",  text: "text-green-700",  dot: "bg-green-500"  },
+  [SITE_STATUS.HOLD]:         { bg: "bg-orange-50",  text: "text-orange-600", dot: "bg-orange-400" },
+  [SITE_STATUS.COMPLETED]:    { bg: "bg-blue-50",    text: "text-blue-600",   dot: "bg-blue-400"   },
+};
 
 const socialApps = [
   { label: "WhatsApp",  url: "https://web.whatsapp.com",  icon: "https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/whatsapp.svg",  bg: "#25D366" },
@@ -19,6 +27,8 @@ const SiteCard = (props: { site: Site; index?: number }) => {
   const { index = 0 } = props;
   const [shareOpen, setShareOpen] = useState(false);
   const [copyLabel, setCopyLabel] = useState<"Copy" | "Copied">("Copy");
+
+  const statusPill = STATUS_PILL[props.site.status] ?? null;
 
   const phoneNumber = props.site.contact?.contactDetails?.find(
     (item) => item.contactType === ContactTypes.PHONE,
@@ -59,16 +69,26 @@ const SiteCard = (props: { site: Site; index?: number }) => {
 
         {/* Top Row */}
         <div className="flex items-center justify-between px-3">
-          <div className="flex items-center gap-2">
-            <div style={sqGrey}>
+          <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
+            <div style={sqGrey} className="shrink-0">
               <MapPin className="h-4 w-4" style={{ color: "var(--primary)" }} />
             </div>
-            <span className="text-lg font-semibold text-foreground">
+            <span className="text-lg font-semibold text-foreground truncate">
               {props.site.name}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Status pill */}
+            {statusPill && (
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium shrink-0 ${statusPill.bg} ${statusPill.text}`}
+              >
+                <span className={`w-2 h-2 rounded-full shrink-0 ${statusPill.dot}`} />
+                {props.site.status}
+              </span>
+            )}
+
             {/* Share Button */}
             <div onClick={handleShare}>
               {googleLocation ? (
@@ -81,12 +101,6 @@ const SiteCard = (props: { site: Site; index?: number }) => {
                 </span>
               )}
             </div>
-
-            {/* Status Dot */}
-            <span
-              className="w-3 h-3 rounded-full shrink-0"
-              style={{ background: getSiteStatusColor(props.site.status) }}
-            />
           </div>
         </div>
 
@@ -104,6 +118,14 @@ const SiteCard = (props: { site: Site; index?: number }) => {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Unpaid badge — only on sites that have not paid for the current month */}
+            {props.site.isPaidForCurrentMonth === false && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium bg-red-50 text-red-600 border border-red-200 shrink-0">
+                <CircleAlert className="w-4 h-4" />
+                Unpaid
+              </span>
+            )}
+
             {/* Phone */}
             <div onClick={(e: React.MouseEvent) => e.stopPropagation()}>
               {phoneNumber ? (

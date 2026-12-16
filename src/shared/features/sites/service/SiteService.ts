@@ -5,6 +5,7 @@ import { buildQueryParams } from '@/shared/utils/buildQueryParams';
 type GetSitesParams = {
   searchString?: string;
   status?: string;
+  accessLevel?: number; // SiteAccessLevel integer — omit to get all levels
 };
 
 const useSiteService = () => {
@@ -15,6 +16,7 @@ const useSiteService = () => {
     const { data } = await apiHelper.get<Site[]>(`sites?${buildQueryParams({
       searchString: params.searchString,
       status: params.status,
+      AccessLevel: params.accessLevel, // undefined → skipped by buildQueryParams
     })}`);
     return data;
   };
@@ -40,3 +42,4 @@ const useSiteService = () => {
 };
 
 export { useSiteService };
+export type { GetSitesParams };
