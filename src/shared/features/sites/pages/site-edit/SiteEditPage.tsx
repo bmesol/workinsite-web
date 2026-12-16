@@ -22,6 +22,7 @@ import { NameField } from "@/shared/components/FormFields/NameField";
 import { useLanguage } from "@/shared/hooks/useLanguageContext";
 import { usePermission } from "@/shared/hooks/usePermission";
 import { SkRow2, SkButtons } from '@/shared/components/EditPageSkeleton/EditPageSkeleton';
+import { PlanUsageBlock } from "@/shared/features/subscription/components/PlanUsageBlock/PlanUsageBlock";
 
 const SiteEditPage = () => {
   const { t } = useLanguage();
@@ -105,6 +106,9 @@ const SiteEditPage = () => {
       {siteDetails && (
         <Card className="mt-4">
           <CardContent className=" flex flex-col gap-6">
+            {/* Plan usage block — sits above the form fields */}
+            <PlanUsageBlock siteId={Number(id)} />
+
             {/* Row 1: Name + Client */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <NameField

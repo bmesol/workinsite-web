@@ -102,7 +102,7 @@ export default function WorkTypeReportPage() {
       <div className="px-4">
         {/* ── Desktop / tablet ── */}
         <div className="hidden sm:block">
-          <Header title="Work Rate Abstract">
+          <Header title="Work Type">
             <Actions>
               <div className="flex items-center gap-2 flex-wrap justify-end">
                 <div className="-mt-4">
