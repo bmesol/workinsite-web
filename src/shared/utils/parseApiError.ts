@@ -52,3 +52,19 @@ export const parseApiError = (
     fallback
   );
 };
+
+export const isPaymentRequiredError = (error: unknown): boolean => {
+  if (!error || typeof error !== 'object') return false;
+  const status = (error as { response?: { status?: unknown } }).response?.status;
+  return status === 402;
+};
+
+export interface ApiValidationError {
+  message: string;
+}
+
+export const getApiValidationErrors = (error: unknown): ApiValidationError[] => {
+  if (!error || typeof error !== 'object') return [];
+  const data = (error as { response?: { data?: unknown } }).response?.data;
+  return Array.isArray(data) ? (data as ApiValidationError[]) : [];
+};

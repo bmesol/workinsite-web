@@ -1,14 +1,23 @@
-interface TaskNotification {
-  taskId: number;
-  taskName: string;
-  assignedToName: string;
-  siteName: string;
-  priority: string;
-  status: string;
-  taskDate: string;
-  dueDate: string;
+// GET /purchase/notifications — mirrors mobile DTOs/NotificationProps.ts exactly.
+interface PurchaseNotification {
+  id: number;
   createdOn: string;
-  type: 'new' | 'updated';
+  notificationType: string | null;
+  title: string | null;
+  body: string | null;
+  siteId: number | null;
+  taskId: number | null;
+  recipientCount: number;
 }
 
-export type { TaskNotification };
+interface GetNotificationsParams {
+  type?: string;
+  taskId?: number;
+  siteId?: number;
+  from?: string;
+  to?: string;
+  pageSize?: number;
+  page?: number;
+}
+
+export type { PurchaseNotification, GetNotificationsParams };

@@ -19,6 +19,7 @@ import { useSiteCreation } from "./useSiteCreation";
 import { ComboboxField } from "@/shared/components/FormFields/ComboBoxField";
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
 import { UnsavedChangesDialog } from "@/shared/components/UnsavedChangesDialog/UnsavedChangesDialog";
+import { SubscribeDialog } from "../../../subscription/components/SubscribeDialog/SubscribeDialog";
 
 // ─── SiteCreationPage ─────────────────────────────────────────────────────────
 
@@ -68,6 +69,8 @@ const SiteCreationPage = () => {
     handleKeepEditing,
     handleDiscardChanges,
     handleSaveFromDialog,
+    subscribeDialogOpen,
+    setSubscribeDialogOpen,
   } = useSiteCreation(queryString);
   const handleMoreDetails = () => {
     if (contact) setContactEditOpen(true);
@@ -257,6 +260,12 @@ const SiteCreationPage = () => {
         onKeepEditing={handleKeepEditing}
         onDiscard={handleDiscardChanges}
         onSave={handleSaveFromDialog}
+      />
+
+      <SubscribeDialog
+        variant="subscribe"
+        open={subscribeDialogOpen}
+        onClose={() => setSubscribeDialogOpen(false)}
       />
     </div>
   );

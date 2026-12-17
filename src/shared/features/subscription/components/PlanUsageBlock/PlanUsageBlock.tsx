@@ -108,9 +108,10 @@ const EmptyRow = ({
 
 interface PlanUsageBlockProps {
   siteId: number;
+  isPaid?: boolean;
 }
 
-const PlanUsageBlock = ({ siteId }: PlanUsageBlockProps) => {
+const PlanUsageBlock = ({ siteId, isPaid = false }: PlanUsageBlockProps) => {
   const { t } = useLanguage();
   const { canEdit } = usePermission();
   const editable = canEdit("Subscription");
@@ -161,7 +162,7 @@ const PlanUsageBlock = ({ siteId }: PlanUsageBlockProps) => {
               {t("Storage and GPS for this site")}
             </p>
           </div>
-          {editable && usage && (
+          {editable && usage && isPaid && (
             <Button size="sm" onClick={() => setSubscribeOpen(true)}>
               {t("Add-ons")}
             </Button>

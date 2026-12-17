@@ -5,6 +5,7 @@ import { ContactTypes } from "../../../contacts/DTOs/ContactProps";
 import type { Site } from "../../DTOs/SiteProps.ts";
 import React, { useState } from "react";
 import { SITE_STATUS } from "@/shared/constants/appEnums";
+import { ACCESS_LEVEL_BADGE, ACCESS_LEVEL_LABEL } from "../../../subscription/utils/accessLevel";
 
 // Status pill — one entry per status value, defined once.
 const STATUS_PILL: Record<string, { bg: string; text: string; dot: string }> = {
@@ -23,8 +24,8 @@ const socialApps = [
   { label: "Telegram",  url: "https://web.telegram.org",  icon: "https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/telegram.svg",  bg: "#26A5E4" },
 ];
 
-const SiteCard = (props: { site: Site; index?: number }) => {
-  const { index = 0 } = props;
+const SiteCard = (props: { site: Site; index?: number; locked?: boolean }) => {
+  const { index = 0, locked = false } = props;
   const [shareOpen, setShareOpen] = useState(false);
   const [copyLabel, setCopyLabel] = useState<"Copy" | "Copied">("Copy");
 
@@ -63,8 +64,13 @@ const SiteCard = (props: { site: Site; index?: number }) => {
   return (
     <>
       <Card
-        className="cursor-pointer w-full overflow-hidden hover:shadow-sm hover:bg-background transition-[background-color,box-shadow] duration-200 ease-in-out animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both"
+        className={`w-full overflow-hidden animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both ${
+          locked
+            ? "opacity-[0.55] cursor-not-allowed"
+            : "cursor-pointer hover:shadow-sm hover:bg-background transition-[background-color,box-shadow] duration-200 ease-in-out"
+        }`}
         style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
+        aria-disabled={locked || undefined}
       >
 
         {/* Top Row */}
@@ -79,19 +85,31 @@ const SiteCard = (props: { site: Site; index?: number }) => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Status pill */}
-            {statusPill && (
+            {/* "No Access" badge when locked, otherwise the status pill */}
+            {locked ? (
               <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium shrink-0 ${statusPill.bg} ${statusPill.text}`}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium shrink-0 border ${ACCESS_LEVEL_BADGE.Archived.bg} ${ACCESS_LEVEL_BADGE.Archived.text} ${ACCESS_LEVEL_BADGE.Archived.border}`}
               >
-                <span className={`w-2 h-2 rounded-full shrink-0 ${statusPill.dot}`} />
-                {props.site.status}
+                {ACCESS_LEVEL_LABEL.Archived}
               </span>
+            ) : (
+              statusPill && (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium shrink-0 ${statusPill.bg} ${statusPill.text}`}
+                >
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${statusPill.dot}`} />
+                  {props.site.status}
+                </span>
+              )
             )}
 
-            {/* Share Button */}
-            <div onClick={handleShare}>
-              {googleLocation ? (
+            {/* Share Button — disabled when locked */}
+            <div onClick={locked ? undefined : handleShare}>
+              {locked ? (
+                <span style={{ ...sqGrey, cursor: "not-allowed" }}>
+                  <Share2 className="h-4 w-4" style={{ color: "var(--secondary)" }} />
+                </span>
+              ) : googleLocation ? (
                 <div style={{ ...sqGrey, cursor: "pointer" }} title="Share location">
                   <Share2 className="h-4 w-4" style={{ color: "var(--secondary)" }} />
                 </div>
@@ -118,7 +136,7 @@ const SiteCard = (props: { site: Site; index?: number }) => {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Unpaid badge — only on sites that have not paid for the current month */}
+            {/* Unpaid badge — shown even when locked (a locked+unpaid site keeps both badges) */}
             {props.site.isPaidForCurrentMonth === false && (
               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium bg-red-50 text-red-600 border border-red-200 shrink-0">
                 <CircleAlert className="w-4 h-4" />
@@ -126,9 +144,9 @@ const SiteCard = (props: { site: Site; index?: number }) => {
               </span>
             )}
 
-            {/* Phone */}
+            {/* Phone — disabled when locked */}
             <div onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-              {phoneNumber ? (
+              {phoneNumber && !locked ? (
                 <a
                   href={`tel:${phoneNumber}`}
                   style={{ ...sqGrey, cursor: "pointer" }}
@@ -137,7 +155,7 @@ const SiteCard = (props: { site: Site; index?: number }) => {
                   <Phone className="h-4 w-4" style={{ color: "var(--secondary)" }} />
                 </a>
               ) : (
-                <span style={{ ...sqGrey, cursor: "default", opacity: 0.4 }}>
+                <span style={{ ...sqGrey, cursor: locked ? "not-allowed" : "default", opacity: locked ? undefined : 0.4 }}>
                   <Phone className="h-4 w-4" style={{ color: "var(--secondary)" }} />
                 </span>
               )}

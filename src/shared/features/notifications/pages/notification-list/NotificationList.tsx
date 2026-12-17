@@ -1,92 +1,131 @@
 import { useMemo } from 'react';
-import { Bell, User, Building2, Calendar } from 'lucide-react';
-import type { TaskNotification } from '../../DTOs/NotificationProps';
+import { Bell, ClipboardCheck, Building2, Loader2 } from 'lucide-react';
+import type { PurchaseNotification } from '../../DTOs/NotificationProps';
 
-const priorityStyleMap: Record<string, { dot: string; bg: string; color: string }> = {
-  Urgent:   { dot: 'var(--danger-color)',  bg: 'rgba(220, 56, 72, 0.1)',  color: 'var(--danger-color)' },
-  Ordinary: { dot: 'var(--success-color)', bg: 'rgba(25, 134, 83, 0.1)',  color: 'var(--success-color)' },
+// ── Date parsing (mirrors mobile formatDates.toDate) ──────────────────────
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const toDate = (value: string | null | undefined): Date | null => {
+  if (!value) return null;
+  const parts = DATE_ONLY.exec(value);
+  const date = parts
+    ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]))
+    : new Date(value.replace(/(\.\d{3})\d+/, '$1'));
+  return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const getPriorityStyle = (priority: string) =>
-  priorityStyleMap[priority] ?? { dot: 'var(--gray-color)', bg: '#f5f5f5', color: 'var(--gray-color)' };
+// ── Relative time (mirrors mobile formatNotificationTime) ──────────────────
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
-// Backend stores UTC timestamps without 'Z'; append it so JS parses as UTC, not local time
-const parseUTC = (iso: string) => new Date(iso.endsWith('Z') ? iso : `${iso}Z`);
-
-const isSameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
-
-const formatClock = (d: Date) =>
-  d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-
-const formatRelativeTime = (createdOn: string): string => {
-  const created = parseUTC(createdOn);
-  if (isNaN(created.getTime())) return '';
-
-  const now = new Date();
-  const diffMs = now.getTime() - created.getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-
-  if (diffMin < 1) return 'Just now';
-  if (diffMin < 60) return `${diffMin} min ago`;
-
-  const diffHr = Math.floor(diffMin / 60);
-  if (isSameDay(created, now)) return `${diffHr} hour${diffHr > 1 ? 's' : ''} ago`;
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (isSameDay(created, yesterday)) return `Yesterday, ${formatClock(created)}`;
-
-  return `${created.toLocaleDateString()}, ${formatClock(created)}`;
+const formatDate = (value: string | null | undefined): string | null => {
+  const d = toDate(value);
+  if (!d) return null;
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-const groupByDay = (notifications: TaskNotification[]) => {
-  const now = new Date();
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
+const formatNotificationTime = (createdOn: string | null | undefined): string => {
+  const date = toDate(createdOn);
+  if (!date) return '';
+  const diff = Date.now() - date.getTime();
+  if (diff < MINUTE) return 'Just now';
+  if (diff < HOUR) {
+    const n = Math.floor(diff / MINUTE);
+    return `${n} ${n === 1 ? 'min ago' : 'mins ago'}`;
+  }
+  if (diff < DAY) {
+    const n = Math.floor(diff / HOUR);
+    return `${n} ${n === 1 ? 'hour ago' : 'hours ago'}`;
+  }
+  if (diff < 7 * DAY) {
+    const n = Math.floor(diff / DAY);
+    return `${n} ${n === 1 ? 'day ago' : 'days ago'}`;
+  }
+  return formatDate(createdOn) ?? '';
+};
 
-  const groups: { label: string; items: TaskNotification[] }[] = [];
-  const indexByLabel = new Map<string, number>();
+// ── Date grouping (mirrors mobile groupNotificationsByDate) ────────────────
+const startOfDay = (d: Date) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+type NotificationSection = { label: string; items: PurchaseNotification[] };
+
+const groupNotificationsByDate = (notifications: PurchaseNotification[]): NotificationSection[] => {
+  const today = startOfDay(new Date());
+  const yesterday = today - DAY;
+  const weekAgo = today - 7 * DAY;
+
+  const todayItems: PurchaseNotification[] = [];
+  const yesterdayItems: PurchaseNotification[] = [];
+  const weekItems: PurchaseNotification[] = [];
+  const earlierItems: PurchaseNotification[] = [];
 
   notifications.forEach(n => {
-    const created = parseUTC(n.createdOn);
-    let label: string;
-
-    if (!isNaN(created.getTime()) && isSameDay(created, now)) {
-      label = 'Today';
-    } else if (!isNaN(created.getTime()) && isSameDay(created, yesterday)) {
-      label = 'Yesterday';
-    } else if (!isNaN(created.getTime())) {
-      label = created.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
-    } else {
-      label = 'Earlier';
-    }
-
-    if (!indexByLabel.has(label)) {
-      indexByLabel.set(label, groups.length);
-      groups.push({ label, items: [] });
-    }
-    groups[indexByLabel.get(label)!].items.push(n);
+    const date = toDate(n.createdOn);
+    const day = date ? startOfDay(date) : null;
+    if (day === today) todayItems.push(n);
+    else if (day === yesterday) yesterdayItems.push(n);
+    else if (day !== null && day > weekAgo) weekItems.push(n);
+    else earlierItems.push(n);
   });
 
-  return groups;
+  return [
+    { label: 'Today', items: todayItems },
+    { label: 'Yesterday', items: yesterdayItems },
+    { label: 'This Week', items: weekItems },
+    { label: 'Earlier', items: earlierItems },
+  ].filter(s => s.items.length > 0);
 };
 
+// ── Icon (mirrors mobile notificationIcon) ─────────────────────────────────
+const NotificationIcon = ({ n }: { n: PurchaseNotification }) => {
+  if (n.taskId) return <ClipboardCheck size={20} style={{ color: 'var(--secondary)' }} />;
+  if (n.siteId) return <Building2 size={20} style={{ color: 'var(--secondary)' }} />;
+  return <Bell size={20} style={{ color: 'var(--secondary)' }} />;
+};
+
+// ── Component ──────────────────────────────────────────────────────────────
 type Props = {
-  notifications: TaskNotification[];
-  onRowClick: (n: TaskNotification) => void;
+  notifications: PurchaseNotification[];
+  loading: boolean;
+  error: string | null;
+  loadingMore: boolean;
+  onRowClick: (n: PurchaseNotification) => void;
+  onRetry: () => void;
 };
 
-const NotificationList = ({ notifications, onRowClick }: Props) => {
-  const grouped = useMemo(() => groupByDay(notifications), [notifications]);
+const NotificationList = ({ notifications, loading, error, loadingMore, onRowClick, onRetry }: Props) => {
+  const grouped = useMemo(() => groupNotificationsByDate(notifications), [notifications]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full py-16">
+        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--primary)' }} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 gap-3">
+        <p className="text-sm text-center px-4" style={{ color: 'var(--danger-color)' }}>{error}</p>
+        <button
+          onClick={onRetry}
+          className="px-4 py-1.5 rounded-lg text-sm font-medium text-white"
+          style={{ backgroundColor: 'var(--primary)' }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (notifications.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full py-16">
         <Bell size={40} className="mb-3" style={{ color: 'var(--gray-color)', opacity: 0.3 }} />
-        <p className="text-sm" style={{ color: 'var(--gray-color)' }}>No new notifications</p>
+        <p className="text-sm font-medium mb-1" style={{ color: 'var(--gray-color)' }}>No Notifications</p>
+        <p className="text-xs" style={{ color: 'var(--gray-color)', opacity: 0.7 }}>You're all caught up</p>
       </div>
     );
   }
@@ -98,76 +137,46 @@ const NotificationList = ({ notifications, onRowClick }: Props) => {
           <p className="text-xs font-semibold mb-1 px-1" style={{ color: 'var(--gray-color)' }}>
             {group.label}
           </p>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {group.items.map(n => {
-              const ps = getPriorityStyle(n.priority);
+              const isActionable = !!(n.taskId || n.siteId);
               return (
                 <button
-                  key={n.taskId}
-                  onClick={() => onRowClick(n)}
-                  className="relative w-full text-left overflow-hidden transition-all hover:shadow-sm"
+                  key={n.id}
+                  onClick={() => { if (isActionable) onRowClick(n); }}
+                  disabled={!isActionable}
+                  className="w-full text-left overflow-hidden transition-all hover:shadow-sm"
                   style={{
                     backgroundColor: 'var(--card)',
                     border: '1px solid var(--border)',
                     borderRadius: 'var(--radius-lg)',
+                    cursor: isActionable ? 'pointer' : 'default',
                   }}
                 >
-                  <div className="flex items-start gap-2.5 px-3 py-2.5">
-                    <span
-                      className="mt-1.5 w-2 h-2 flex-shrink-0 rounded-full"
-                      style={{ backgroundColor: ps.dot }}
-                    />
+                  <div className="flex items-center gap-4 px-3 py-4 min-h-[80px]">
+                    <div
+                      className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: 'var(--primary-side)' }}
+                    >
+                      <NotificationIcon n={n} />
+                    </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          {n.type === 'updated' && (
-                            <span className="inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded mb-0.5 mr-1"
-                              style={{ backgroundColor: 'rgba(59,130,246,0.12)', color: '#3b82f6' }}>
-                              UPDATED
-                            </span>
-                          )}
-                          <p className="text-sm font-medium leading-tight" style={{ color: 'var(--foreground)' }}>
-                            {n.taskName}
-                          </p>
-                        </div>
+                        <p
+                          className="text-sm font-medium leading-tight flex-1 min-w-0"
+                          style={{ color: 'var(--foreground)' }}
+                        >
+                          {n.title ?? 'Notification'}
+                        </p>
                         <span className="text-[10px] flex-shrink-0" style={{ color: 'var(--gray-color)' }}>
-                          {formatRelativeTime(n.createdOn)}
+                          {formatNotificationTime(n.createdOn)}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--gray-color)' }}>
-                          <User size={13} className="flex-shrink-0" />
-                          <span>{n.assignedToName}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                          {n.status && (
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full"
-                              style={{ backgroundColor: 'rgba(100,116,139,0.1)', color: 'var(--gray-color)' }}>
-                              {n.status}
-                            </span>
-                          )}
-                          <span
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                            style={{ backgroundColor: ps.bg, color: ps.color }}
-                          >
-                            {n.priority}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="mt-0.5 space-y-0.5">
-                        {n.siteName && (
-                          <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--gray-color)' }}>
-                            <Building2 size={13} className="flex-shrink-0" />
-                            <span>{n.siteName}</span>
-                          </div>
-                        )}
-                        {n.dueDate && (
-                          <div className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--gray-color)' }}>
-                            <Calendar size={13} className="flex-shrink-0" />
-                            <span>Due: {n.dueDate}</span>
-                          </div>
-                        )}
-                      </div>
+                      {!!n.body && (
+                        <p className="text-xs mt-1.5 line-clamp-2" style={{ color: 'var(--gray-color)' }}>
+                          {n.body}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </button>
@@ -176,6 +185,12 @@ const NotificationList = ({ notifications, onRowClick }: Props) => {
           </div>
         </div>
       ))}
+
+      {loadingMore && (
+        <div className="flex justify-center py-3">
+          <Loader2 size={20} className="animate-spin" style={{ color: 'var(--primary)' }} />
+        </div>
+      )}
     </>
   );
 };
