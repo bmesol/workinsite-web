@@ -15,6 +15,7 @@ import { ListPageHeaderSkeleton } from "@/shared/components/Header/ListPageHeade
 import { SubscriptionBanner } from "@/shared/features/subscription/components/SubscriptionBanner/SubscriptionBanner";
 import type { AccessLevelKey } from "@/shared/features/subscription/DTOs/SubscriptionProps";
 import type { PaymentFilter } from "../../utils/sitePayment";
+import { isSiteLocked } from "../../utils/siteAccess";
 
 // ── Filter chip definitions ───────────────────────────────────────────────────
 // Order matches mobile (2026-12-11): attention states first, lower-urgency last.
@@ -183,15 +184,20 @@ const SiteListPage = () => {
             </p>
           </div>
         ) : (
-          filteredSiteList.map((site) => (
-            <div
-              key={site.id}
-              onClick={() => handleSiteSelect(site.id)}
-              className="cursor-pointer w-full"
-            >
-              <SiteCard site={site} />
-            </div>
-          ))
+          filteredSiteList.map((site) => {
+            const locked = isSiteLocked(site);
+            return (
+              <div
+                key={site.id}
+                onClick={() => { if (!locked) handleSiteSelect(site.id); }}
+                className={locked ? "w-full" : "cursor-pointer w-full"}
+                aria-disabled={locked || undefined}
+                tabIndex={locked ? -1 : undefined}
+              >
+                <SiteCard site={site} locked={locked} />
+              </div>
+            );
+          })
         )}
       </div>
     </div>

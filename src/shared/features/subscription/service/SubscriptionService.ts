@@ -6,6 +6,10 @@ import type {
   SiteAddOn,
   PricingCatalog,
 } from "../DTOs/SubscriptionProps";
+import type {
+  PurchaseNotification,
+  GetNotificationsParams,
+} from "@/shared/features/notifications/DTOs/NotificationProps";
 
 const useSubscriptionService = () => {
   const baseUrl = import.meta.env.VITE_SUBSCRIPTION_SERVICE_BASE_URL || "";
@@ -56,12 +60,34 @@ const useSubscriptionService = () => {
     return data || null;
   };
 
+  // In-app notification feed (task/site alerts, billing reminders, …), newest first.
+  // Mirrors mobile SubscriptionService.getPurchaseNotifications exactly.
+  const getPurchaseNotifications = async (
+    params: GetNotificationsParams = {},
+  ): Promise<PurchaseNotification[]> => {
+    const qp = new URLSearchParams();
+    if (params.type) qp.append('Type', params.type);
+    if (params.taskId !== undefined) qp.append('TaskId', params.taskId.toString());
+    if (params.siteId !== undefined) qp.append('SiteId', params.siteId.toString());
+    if (params.from) qp.append('From', params.from);
+    if (params.to) qp.append('To', params.to);
+    if (params.pageSize !== undefined) qp.append('PageSize', params.pageSize.toString());
+    if (params.page !== undefined) qp.append('Page', params.page.toString());
+    const qs = qp.toString();
+    const { data } = await apiHelper.get<PurchaseNotification[]>(
+      `purchase/notifications${qs ? `?${qs}` : ''}`,
+      false,
+    );
+    return Array.isArray(data) ? data : [];
+  };
+
   return {
     getTrialStatus,
     getActiveLimits,
     getSiteResourceUsage,
     getSiteAddOns,
     getPricingCatalog,
+    getPurchaseNotifications,
   };
 };
 

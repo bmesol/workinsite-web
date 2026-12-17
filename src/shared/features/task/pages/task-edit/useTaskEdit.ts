@@ -357,7 +357,6 @@ import { TaskUrls } from '../../utils/urls';
 import { useUser } from '@/shared/hooks/useUserContact';
 import { usePermission } from '@/shared/hooks/usePermission';
 import { getTaskFieldPermissions } from '@/shared/helpers/TaskPermission';
-import { seedSelfUpdate } from '@/shared/features/notifications/hooks/useTaskNotifications';
 import { parseApiError } from '@/shared/utils/parseApiError';
 
 export type UploadedImage = {
@@ -671,13 +670,6 @@ export const useTaskEdit = (id: string) => {
       });
 
       await taskService.updateTask(parseInt(id), form);
-
-      // Seed our own updatedOn tracker so the notification poller doesn't
-      // fire a self-notification for the change we just submitted.
-      try {
-        const fresh = await taskService.getTask(parseInt(id));
-        if (fresh?.updatedOn) seedSelfUpdate(parseInt(id), fresh.updatedOn);
-      } catch {}
 
       toast.success(t('Task updated successfully.'));
       navigate(TaskUrls.list);

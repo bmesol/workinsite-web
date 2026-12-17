@@ -23,11 +23,13 @@ import { useLanguage } from "@/shared/hooks/useLanguageContext";
 import { usePermission } from "@/shared/hooks/usePermission";
 import { SkRow2, SkButtons } from '@/shared/components/EditPageSkeleton/EditPageSkeleton';
 import { PlanUsageBlock } from "@/shared/features/subscription/components/PlanUsageBlock/PlanUsageBlock";
+import { getSiteAccessLevel, isSiteReadOnly } from "../../utils/siteAccess";
+import { isPaid } from "../../utils/sitePayment";
+import { TriangleAlert } from "lucide-react";
 
 const SiteEditPage = () => {
   const { t } = useLanguage();
   const { canEdit } = usePermission();
-  const editable = canEdit('Sites');
   const { id } = useParams<string>();
   const [queryString] = useSearchParams();
   const [contactEditOpen, setContactEditOpen] = useState(false);
@@ -76,6 +78,13 @@ const SiteEditPage = () => {
   fetchWageTypes,
   } = useSiteEdit(id as string, queryString);
 
+  // A Read-Only (or Archived) site can be viewed but never edited —
+  // independent of the user's own "Sites" permission.
+  const readOnlySite = !!siteDetails && isSiteReadOnly(siteDetails);
+  const editable = canEdit('Sites') && !readOnlySite;
+  const level = siteDetails ? getSiteAccessLevel(siteDetails) : null;
+  const siteIsPaid = siteDetails ? isPaid(siteDetails) : false;
+
   const handleMoreDetails = () => {
     if (contact) setContactEditOpen(true);
   };
@@ -106,8 +115,21 @@ const SiteEditPage = () => {
       {siteDetails && (
         <Card className="mt-4">
           <CardContent className=" flex flex-col gap-6">
+            {/* Read-only / No Access notice — shown above the form when the site's access level
+                prevents editing, regardless of the user's own permission. */}
+            {readOnlySite && (
+              <div className="flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <TriangleAlert className="w-5 h-5 text-amber-800 shrink-0 mt-0.5" />
+                <p className="text-[15px] text-amber-800">
+                  {level === "Archived"
+                    ? t("This site has No Access. Editing is disabled.")
+                    : t("This site is Read-Only. You can view its details, but editing is disabled.")}
+                </p>
+              </div>
+            )}
+
             {/* Plan usage block — sits above the form fields */}
-            <PlanUsageBlock siteId={Number(id)} />
+            <PlanUsageBlock siteId={Number(id)} isPaid={siteIsPaid} />
 
             {/* Row 1: Name + Client */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

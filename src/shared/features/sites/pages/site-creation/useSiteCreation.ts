@@ -14,7 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { SitesUrls } from "../../utils/urls";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { parseApiError } from "@/shared/utils/parseApiError";
+import { parseApiError, isPaymentRequiredError } from "@/shared/utils/parseApiError";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 
 const useSiteCreation = (queryString: URLSearchParams) => {
@@ -37,6 +37,7 @@ const useSiteCreation = (queryString: URLSearchParams) => {
   const [wageTypeId, setWageTypeId] = useState(getQueryParam("wageTypeId"));
   const [wageTypeList, setWageTypeList] = useState<WageType[]>([]);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
+  const [subscribeDialogOpen, setSubscribeDialogOpen] = useState(false);
 
   const [clientList, setClientList] = useState<Client[]>([]);
   const [client, setClient] = useState<Client>();
@@ -160,6 +161,16 @@ const useSiteCreation = (queryString: URLSearchParams) => {
 
   useUnsavedChangesGuard(hasUnsavedChanges, () => setShowUnsavedDialog(true));
 
+  // Returns the newly created site if the backend committed it despite returning an error.
+  const findCreatedSite = async (siteName: string, clientId: number) => {
+    try {
+      const sites = await siteService.getSites({ searchString: siteName });
+      return (sites ?? []).find(s => s.name === siteName && s.client?.id === clientId);
+    } catch {
+      return undefined;
+    }
+  };
+
   const handleSubmission = async () => {
     if (validate()) {
       const site = {
@@ -176,6 +187,17 @@ const useSiteCreation = (queryString: URLSearchParams) => {
         await siteService.createSite(site);
         navigate(SitesUrls.list);
       } catch (error: unknown) {
+        if (isPaymentRequiredError(error)) {
+          // Backend may commit the row before returning 402 — navigate on success.
+          const created = await findCreatedSite(name.trim(), site.clientId);
+          if (created) {
+            navigate(SitesUrls.list);
+            return;
+          }
+          toast.error(parseApiError(error, 'Site already exists'));
+          setSubscribeDialogOpen(true);
+          return;
+        }
         toast.error(parseApiError(error, 'Site already exists'));
       }
     }
@@ -238,6 +260,8 @@ const useSiteCreation = (queryString: URLSearchParams) => {
     handleKeepEditing,
     handleDiscardChanges,
     handleSaveFromDialog,
+    subscribeDialogOpen,
+    setSubscribeDialogOpen,
   };
 };
 
