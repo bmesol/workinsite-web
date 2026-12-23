@@ -117,6 +117,7 @@ const MenuItems: Record<string, MenuItem> = {
     label: "Attendance",
     icon: CalendarCheck,
     allowedUserRoles: ALL_USERS,
+    permissionKeys: ["Attendance"],
   },
   "/transactions": {
     label: "Transaction",
@@ -164,6 +165,7 @@ const MenuItems: Record<string, MenuItem> = {
     label: "Task",
     icon: ClipboardList,
     allowedUserRoles: [ROLE_IDS.SUPERVISOR, ROLE_IDS.ENGINEER, ROLE_IDS.ADMIN, ROLE_IDS.SUPER_ADMIN],
+    permissionKeys: ["Task"],
   },
 };
 

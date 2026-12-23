@@ -88,18 +88,13 @@ const AttendanceCreationPage = () => {
     handleSaveFromDialog,
   } = useAttendanceCreation();
 
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    handleSubmit();
-  };
-
   return (
     <div className="w-full min-h-screen px-4 pb-10">
       <Header title={t('Create Attendance')} />
 
       <Card className="mt-4">
         <CardContent className="pt-4">
-          <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+          <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-4">
             {/* Row 1: Date + Site */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <DatePicker
@@ -215,20 +210,20 @@ const AttendanceCreationPage = () => {
 
             {/* Uploaded Images Preview */}
             {uploadedImages.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-row flex-wrap gap-3">
                 {uploadedImages.map((img, index) => (
-                  <div key={index} className="relative w-20 h-20">
+                  <div key={index} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)]">
                     <img
                       src={img.uri}
                       alt={img.name}
-                      className="w-full h-full object-cover rounded-md border"
+                      className="w-full h-full object-cover"
                     />
                     <button
                       type="button"
                       onClick={() => deleteImage(index)}
-                      className="absolute -top-1 -right-1 bg-destructive text-white rounded-full p-0.5"
+                      className="absolute top-2 right-2 bg-destructive text-white rounded-full p-1"
                     >
-                      <X size={12} />
+                      <X size={14} />
                     </button>
                   </div>
                 ))}

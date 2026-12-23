@@ -13,9 +13,19 @@ const useMenu = () => {
 
   useEffect(() => {
     const profile = AuthHelper.getUserProfile();
-    if (profile) {
-      setUserProfile(profile);
-    }
+    if (profile) setUserProfile(profile);
+
+    const handleStorageChange = () => {
+      const updated = AuthHelper.getUserProfile();
+      setUserProfile(updated);
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    window.addEventListener("userProfileUpdated", handleStorageChange);
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("userProfileUpdated", handleStorageChange);
+    };
   }, []);
 
   return { userProfile };

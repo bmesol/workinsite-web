@@ -307,38 +307,9 @@ export const usePurchaseMaterialsEdit = ({
     }));
   };
 
-  const handleSubmit = () => {
-    if (!validate()) return;
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
 
-    const combinedList = [
-      ...newPurchaseMaterials.map((x, i) => ({
-        id: `new-${i}`,
-        materialId: x.material.id,
-      })),
-      ...updatedPurchaseMaterials.map(x => ({
-        id: `upd-${x.purchaseMaterialId}`,
-        materialId: x.material.id,
-      })),
-    ];
-
-    const currentId =
-      'purchaseMaterialId' in selectedItem.value &&
-      selectedItem.value.purchaseMaterialId
-        ? `upd-${selectedItem.value.purchaseMaterialId}`
-        : `new-${selectedItem.index}`;
-
-    const isDuplicate = combinedList.some(
-      item => item.materialId === Number(materialId) && item.id !== currentId,
-    );
-
-    if (isDuplicate) {
-      setError(prev => ({
-        ...prev,
-        materialId: 'This material is already added in this purchase',
-      }));
-      return;
-    }
-
+  const doSubmit = () => {
     const commonData = {
       rate: rate.trim(),
       additionalCharges: additionalCharges.trim(),
@@ -395,6 +366,47 @@ export const usePurchaseMaterialsEdit = ({
     closeModal();
   };
 
+  const handleSubmit = () => {
+    if (!validate()) return;
+
+    const combinedList = [
+      ...newPurchaseMaterials.map((x, i) => ({
+        id: `new-${i}`,
+        materialId: x.material.id,
+      })),
+      ...updatedPurchaseMaterials.map(x => ({
+        id: `upd-${x.purchaseMaterialId}`,
+        materialId: x.material.id,
+      })),
+    ];
+
+    const currentId =
+      'purchaseMaterialId' in selectedItem.value &&
+      selectedItem.value.purchaseMaterialId
+        ? `upd-${selectedItem.value.purchaseMaterialId}`
+        : `new-${selectedItem.index}`;
+
+    const isDuplicate = combinedList.some(
+      item => item.materialId === Number(materialId) && item.id !== currentId,
+    );
+
+    if (isDuplicate) {
+      setShowDuplicateDialog(true);
+      return;
+    }
+
+    doSubmit();
+  };
+
+  const confirmDuplicateSubmit = () => {
+    setShowDuplicateDialog(false);
+    doSubmit();
+  };
+
+  const cancelDuplicateSubmit = () => {
+    setShowDuplicateDialog(false);
+  };
+
   return {
     materialId,
     setMaterialId,
@@ -426,6 +438,9 @@ export const usePurchaseMaterialsEdit = ({
     handleImageSheetOpen,
     handleImageSheetClose,
     handleSubmit,
+    showDuplicateDialog,
+    confirmDuplicateSubmit,
+    cancelDuplicateSubmit,
     error,
     showImage,
     setShowImage,

@@ -43,7 +43,7 @@ const useSupervisorAddForm = (props: SupervisorAddFormProps) => {
   }, [supervisorId]);
 
   const supervisorDetails = supervisorList.map((item) => ({
-    label: item.name,
+    label: `${item.name}${item.role?.name ? ` (${item.role.name})` : ''}`,
     value: item.id.toString(),
   }));
 

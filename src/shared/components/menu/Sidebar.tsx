@@ -366,8 +366,8 @@ const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
       if (item.permissionKeys) {
         return item.permissionKeys.some(key => PermissionHelper.canView(userProfile, key));
       }
-      // Items without permissionKeys (Dashboard, Attendance, Task) are not
-      // configurable in Roles & Rights, so fall back to allowedUserRoles.
+      // Items without permissionKeys (only Dashboard) are not configurable in
+      // Roles & Rights, so fall back to allowedUserRoles.
       return item.allowedUserRoles.includes(userRoleId);
     });
   }, [userRoleId, userProfile]);

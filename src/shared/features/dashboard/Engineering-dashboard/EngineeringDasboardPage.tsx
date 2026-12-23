@@ -262,7 +262,7 @@ const EngineerDashboard = () => {
     );
   }
 
-  const greetingName = user?.name?.split(" ")[0] ?? "";
+  const greetingName = user?.name ?? "";
 
   const statCards = [
     {

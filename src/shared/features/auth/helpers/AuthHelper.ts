@@ -165,7 +165,7 @@ const AuthHelper = {
       const existingProfile = AuthHelper.getUserProfile();
 
       const userProfile: UserProfile = {
-        name: decoded.Name ?? existingProfile?.name ?? "",
+        name: existingProfile?.name || (decoded.Name ?? ""),
         id: decoded.UserId ?? existingProfile?.id ?? "",
         phone: existingProfile?.phone ?? "",
         note: existingProfile?.note ?? "",

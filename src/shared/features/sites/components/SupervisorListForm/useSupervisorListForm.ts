@@ -8,6 +8,7 @@ const useSupervisorListForm = (props: SupervisorListFormProps) => {
   const userService = createUserService();
 
   const [supervisorList, setSupervisorList] = useState<User[]>([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
   const getSupervisors = async () => {
     const supervisorsData = await Promise.all(supervisorIds.map((id) => userService.getUser(id)));
@@ -16,12 +17,21 @@ const useSupervisorListForm = (props: SupervisorListFormProps) => {
 
   useEffect(() => { getSupervisors(); }, [supervisorIds]);
 
-  const handleSupervisorDelete = (id: number) => {
-    const filteredSupervisors = supervisorIds.filter((ids) => ids !== id);
-    setSupervisorIds(filteredSupervisors);
+  const requestDelete = (id: number) => setPendingDeleteId(id);
+  const cancelDelete = () => setPendingDeleteId(null);
+  const confirmDelete = () => {
+    if (pendingDeleteId === null) return;
+    setSupervisorIds(supervisorIds.filter((id) => id !== pendingDeleteId));
+    setPendingDeleteId(null);
   };
 
-  return { supervisorList, handleSupervisorDelete };
+  return {
+    supervisorList,
+    pendingDeleteId,
+    requestDelete,
+    cancelDelete,
+    confirmDelete,
+  };
 };
 
 export { useSupervisorListForm };
