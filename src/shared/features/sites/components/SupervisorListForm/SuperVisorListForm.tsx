@@ -1,9 +1,18 @@
 import { Phone, Trash2 } from "lucide-react";
 import { useSupervisorListForm } from "./useSupervisorListForm";
 import type { SupervisorListFormProps } from "./DTOs";
+import { DeleteConfirmDialog } from "@/shared/components/DeleteConfirmDialog/DeleteConfirmDialog";
+import { useLanguage } from "@/shared/hooks/useLanguageContext";
 
 const SupervisorListForm = (props: SupervisorListFormProps) => {
-  const { supervisorList, handleSupervisorDelete } = useSupervisorListForm(props);
+  const { t } = useLanguage();
+  const {
+    supervisorList,
+    pendingDeleteId,
+    requestDelete,
+    cancelDelete,
+    confirmDelete,
+  } = useSupervisorListForm(props);
   const { isDisabled } = props;
 
   return (
@@ -16,7 +25,12 @@ const SupervisorListForm = (props: SupervisorListFormProps) => {
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium shrink-0">
               {supervisor.name[0]}
             </div>
-            <span className="text-sm text-foreground">{supervisor.name}</span>
+            <span className="text-sm text-foreground">
+              {supervisor.name}
+              {supervisor.role?.name ? (
+                <span className="text-sm font-normal text-muted-foreground"> ({supervisor.role.name})</span>
+              ) : null}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -27,7 +41,7 @@ const SupervisorListForm = (props: SupervisorListFormProps) => {
               <Phone className="w-4 h-4" />
             </button>
             <button
-              onClick={() => !isDisabled && handleSupervisorDelete(supervisor.id)}
+              onClick={() => !isDisabled && requestDelete(supervisor.id)}
               disabled={isDisabled}
               className="transition-colors"
               style={{ opacity: isDisabled ? 0.4 : 1, cursor: isDisabled ? 'not-allowed' : 'pointer' }}
@@ -38,6 +52,13 @@ const SupervisorListForm = (props: SupervisorListFormProps) => {
 
         </div>
       ))}
+
+      <DeleteConfirmDialog
+        open={pendingDeleteId !== null}
+        onClose={cancelDelete}
+        onConfirm={confirmDelete}
+        description={t("Are you sure you want to delete this supervisor?")}
+      />
     </>
   );
 };

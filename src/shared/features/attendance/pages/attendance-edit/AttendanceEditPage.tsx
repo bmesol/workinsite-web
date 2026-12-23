@@ -233,15 +233,16 @@ const AttendanceEditPage = () => {
               workerCategoryId={workType.workerCategory.id}
             />
 
-            {/* View Images */}
-            {viewImages && viewImages.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {viewImages.filter(img => img?.staticBaseUrl && img?.imagePath).map((img, index) => (
-                  <div key={img.id} className="relative w-20 h-20">
+            {/* Images — existing saved + newly uploaded */}
+            {((viewImages && viewImages.length > 0) || uploadedImages.length > 0) && (
+              <div className="flex flex-row flex-wrap gap-3">
+                {/* Existing saved images */}
+                {viewImages?.filter(img => img?.staticBaseUrl && img?.imagePath).map((img, index) => (
+                  <div key={img.id} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)]">
                     <img
                       src={`${img.staticBaseUrl}${img.imagePath}`}
                       alt={img.imagePath}
-                      className="w-full h-full object-cover rounded-md border"
+                      className="w-full h-full object-cover"
                     />
                     {editable && (
                       <button
@@ -250,26 +251,25 @@ const AttendanceEditPage = () => {
                           setRemoveImages(prev => [...prev, img]);
                           setViewImages(prev => prev.filter((_, i) => i !== index));
                         }}
-                        className="absolute -top-1 -right-1 bg-destructive text-white rounded-full p-0.5"
+                        className="absolute top-2 right-2 bg-destructive text-white rounded-full p-1"
                       >
-                        <X size={12} />
+                        <X size={14} />
                       </button>
                     )}
                   </div>
                 ))}
-              </div>
-            )}
 
-            {/* Uploaded Images */}
-            {uploadedImages.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+                {/* Newly uploaded images */}
                 {uploadedImages.map((img, index) => (
-                  <div key={index} className="relative w-20 h-20">
+                  <div key={index} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)]">
                     <img
                       src={img.uri}
                       alt={img.name}
-                      className="w-full h-full object-cover rounded-md border"
+                      className="w-full h-full object-cover"
                     />
+                    <span className="absolute bottom-2 left-2 bg-green-600 text-white text-xs font-semibold px-2 py-0.5 rounded">
+                      NEW
+                    </span>
                     {editable && (
                       <button
                         type="button"
@@ -277,9 +277,9 @@ const AttendanceEditPage = () => {
                           URL.revokeObjectURL(img.uri);
                           setUploadedImages(prev => prev.filter((_, i) => i !== index));
                         }}
-                        className="absolute -top-1 -right-1 bg-destructive text-white rounded-full p-0.5"
+                        className="absolute top-2 right-2 bg-destructive text-white rounded-full p-1"
                       >
-                        <X size={12} />
+                        <X size={14} />
                       </button>
                     )}
                   </div>

@@ -3,6 +3,7 @@ import { ContactTypes } from "../../DTOs/ContactProps";
 import type { ContactRequest, ContactDetail } from "../../DTOs/ContactProps";
 import { useContactService } from "../../service/ContactService";
 import { toast } from "sonner";
+import { parseApiError } from "@/shared/utils/parseApiError";
 import { ContactsUrls } from "../../utils/urls";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -76,9 +77,13 @@ const useContactEdit = (id: string, queryString: URLSearchParams) => {
         toast.error("Please add at least one contact.");
       } else {
         const contact = { ...contactList, name, phone };
-        await contactService.updateContact(parseInt(id), contact);
-        setInitialData({ name, phone, contactDetails: contactList.contactDetails });
-        navigateBack();
+        try {
+          await contactService.updateContact(parseInt(id), contact);
+          setInitialData({ name, phone, contactDetails: contactList.contactDetails });
+          navigateBack();
+        } catch (error: unknown) {
+          toast.error(parseApiError(error, 'Could not update the contact. Please try again.'));
+        }
       }
     }
   };
@@ -108,9 +113,13 @@ const useContactEdit = (id: string, queryString: URLSearchParams) => {
     }
     setShowUnsavedDialog(false);
     const contact = { ...contactList, name, phone };
-    await contactService.updateContact(parseInt(id), contact);
-    setInitialData({ name, phone, contactDetails: contactList.contactDetails });
-    navigateBack();
+    try {
+      await contactService.updateContact(parseInt(id), contact);
+      setInitialData({ name, phone, contactDetails: contactList.contactDetails });
+      navigateBack();
+    } catch (error: unknown) {
+      toast.error(parseApiError(error, 'Could not update the contact. Please try again.'));
+    }
   };
 
   return {

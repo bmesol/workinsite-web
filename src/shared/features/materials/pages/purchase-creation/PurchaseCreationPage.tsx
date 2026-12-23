@@ -81,6 +81,8 @@ const PurchaseCreationPage = () => {
         placeholder={t('Enter bill number')}
         required={true}
         errorMessage={error.billNumber}
+        regex={"^[-A-Za-z0-9\\s.,/&#()]*$"}
+        length={200}
       />
       <DatePicker
         label={t('Date')}
@@ -142,10 +144,12 @@ const PurchaseCreationPage = () => {
       <NameField
         label={t('GST')}
         inputValue={gst}
-        setInputValue={setGst}
+        setInputValue={(v) => setGst(v.toUpperCase())}
         placeholder={t('Enter GST')}
         required={true}
         errorMessage={error.gst}
+        regex={"^[A-Za-z0-9]*$"}
+        length={15}
       />
     </div>
 

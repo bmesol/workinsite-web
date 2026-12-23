@@ -560,6 +560,8 @@ export const useTaskEdit = (id: string) => {
   const supervisorDetails = supervisorList.map(item => ({
     label: item.name,
     value: item.id.toString(),
+    phone: item.phone,
+    role: item.role,
   }));
 
   // ── Web file picker (replaces launchImageLibrary + ImageResizer) ────────

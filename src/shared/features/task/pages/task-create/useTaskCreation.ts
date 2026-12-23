@@ -110,6 +110,8 @@ export const useTaskCreation = () => {
   const supervisorDetails = supervisorList.map(item => ({
     label: item.name,
     value: item.id.toString(),
+    phone: item.phone,
+    role: item.role,
   }));
 
   const resetFormFields = useCallback(() => {

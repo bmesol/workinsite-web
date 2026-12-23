@@ -130,13 +130,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ProfileEditPinForm } from "../../components/ProfileEditPinForm/ProfileEditPinForm";
 import { Header, Actions } from "@/shared/components/Header/Header";
 import { useUserProfile } from "./useUserProfilePage";
-import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
+import { UnsavedChangesDialog } from "@/shared/components/UnsavedChangesDialog/UnsavedChangesDialog";
 
 const UserProfilePage = () => {
   const { t } = useLanguage();
-  const navigate = useNavigate();
   const [openPinDialog, setOpenPinDialog] = useState(false);
 
   const {
@@ -145,6 +144,11 @@ const UserProfilePage = () => {
     error, isActive, setIsActive,
     notes, setNotes,
     user, handleSubmission, isDisabled,
+    showUnsavedDialog,
+    handleBackPress,
+    handleKeepEditing,
+    handleDiscardChanges,
+    handleSaveFromDialog,
   } = useUserProfile();
 
   return (
@@ -216,7 +220,7 @@ const UserProfilePage = () => {
               </div>
               <div className="grid grid-cols-1">
                 <FormSubmissionButtons
-                  onCancel={() => navigate("/sitelist")}
+                  onCancel={handleBackPress}
                   onSave={handleSubmission}
                 />
               </div>
@@ -225,6 +229,13 @@ const UserProfilePage = () => {
 
         </CardContent>
       </Card>
+
+      <UnsavedChangesDialog
+        open={showUnsavedDialog}
+        onKeepEditing={handleKeepEditing}
+        onDiscard={handleDiscardChanges}
+        onSave={handleSaveFromDialog}
+      />
 
       {/* Change PIN Dialog */}
       <Dialog open={openPinDialog} onOpenChange={setOpenPinDialog}>

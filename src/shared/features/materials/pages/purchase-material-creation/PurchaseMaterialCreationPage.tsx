@@ -14,6 +14,16 @@ import type {
 import type { ReceivedQualityTypes } from '../../DTOs/PurchaseProps';
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
 import { UploadButton } from '@/shared/components/UploadButton/UploadButton';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/components/ui/alert-dialog';
 
 interface PurchaseMaterialsProps {
   purchaseMaterials: PurchaseMaterialCreationListProps[];
@@ -57,6 +67,9 @@ const PurchaseMaterialsCreationScreen: React.FC<PurchaseMaterialsProps> = ({
     setUploadedImages,
     handleImageUpload,
     handleAddPurchaseItem,
+    showDuplicateDialog,
+    confirmDuplicateAdd,
+    cancelDuplicateAdd,
     error,
   } = usePurchaseMaterialsCreation({
     purchaseMaterials,
@@ -172,6 +185,37 @@ const PurchaseMaterialsCreationScreen: React.FC<PurchaseMaterialsProps> = ({
       <Button onClick={handleAddPurchaseItem} className="w-full">
         {t("Add")}
       </Button>
+
+      {/* Duplicate Material Confirmation */}
+      <AlertDialog open={showDuplicateDialog} onOpenChange={(open) => !open && cancelDuplicateAdd()}>
+        <AlertDialogContent
+          className="gap-0 overflow-hidden rounded-2xl border-0 bg-white p-0 shadow-xl"
+          style={{ maxWidth: 'min(calc(100% - 2rem), 22rem)' }}
+        >
+          <div className="bg-white px-6 pt-5 pb-2">
+            <AlertDialogHeader className="space-y-1 text-left">
+              <AlertDialogTitle className="text-xl font-semibold text-black">
+                {t("Duplicate Material")}
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-sm text-gray-600">
+                {t("This material is already added in this purchase. Do you want to continue?")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+          </div>
+          <AlertDialogFooter className="flex-row justify-end gap-3 space-x-0 bg-white px-6 pt-0 pb-4">
+            <AlertDialogCancel asChild>
+              <Button variant="outline" className="cursor-pointer" onClick={cancelDuplicateAdd}>
+                {t("No")}
+              </Button>
+            </AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button className="cursor-pointer" onClick={confirmDuplicateAdd}>
+                {t("Yes")}
+              </Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </div>
   );

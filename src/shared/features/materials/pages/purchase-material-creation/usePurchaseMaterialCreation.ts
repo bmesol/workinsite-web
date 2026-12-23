@@ -95,6 +95,28 @@ const resetFields = () => {
     setUploadedImages(prev => [...prev, ...newImages]);
   };
 
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+
+  const addPurchaseItem = () => {
+    const selectedMaterial = materialList.find(
+      m => m.id === parseInt(materialId),
+    );
+    const newItem: PurchaseMaterialCreationListProps = {
+      material: selectedMaterial!,
+      rate: rate.trim(),
+      additionalCharges: additionalCharges.trim(),
+      discount: discount.trim(),
+      receivedQuality: receivedQuality as ReceivedQualityTypes,
+      receivedDate: receivedDate.trim(),
+      receivedQuantity: receivedQuantity.trim(),
+      note: notes.trim(),
+      images: uploadedImages,
+    };
+    setPurchaseMaterials([...purchaseMaterials, newItem]);
+    resetFields();
+    onClose?.();
+  };
+
   const handleAddPurchaseItem = () => {
     if (!validate()) return;
 
@@ -106,31 +128,20 @@ const resetFields = () => {
     );
 
     if (isDuplicate || isDuplicateUpdated) {
-      setError(prev => ({
-        ...prev,
-        materialId: 'This material is already added in this purchase',
-      }));
+      setShowDuplicateDialog(true);
       return;
     }
 
-    const selectedMaterial = materialList.find(
-      m => m.id === parseInt(materialId),
-    );
+    addPurchaseItem();
+  };
 
-   const newItem: PurchaseMaterialCreationListProps = {
-  material: selectedMaterial!,
-  rate: rate.trim(),
-  additionalCharges: additionalCharges.trim(),
-  discount: discount.trim(),
-  receivedQuality: receivedQuality as ReceivedQualityTypes,
-  receivedDate: receivedDate.trim(),
-  receivedQuantity: receivedQuantity.trim(),
-  note: notes.trim(),
-  images: uploadedImages,
-};
-    setPurchaseMaterials([...purchaseMaterials, newItem]);
-    resetFields();
-    onClose?.();
+  const confirmDuplicateAdd = () => {
+    setShowDuplicateDialog(false);
+    addPurchaseItem();
+  };
+
+  const cancelDuplicateAdd = () => {
+    setShowDuplicateDialog(false);
   };
 
   return {
@@ -157,8 +168,10 @@ const resetFields = () => {
     uploadedImages,
     setUploadedImages,
     handleImageUpload,
-
     handleAddPurchaseItem,
+    showDuplicateDialog,
+    confirmDuplicateAdd,
+    cancelDuplicateAdd,
     error,
   };
 };

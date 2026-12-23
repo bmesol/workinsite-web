@@ -6,6 +6,8 @@ import { ContactsUrls } from "../../utils/urls";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
+import { toast } from "sonner";
+import { parseApiError } from "@/shared/utils/parseApiError";
 
 const useContactCreation = (queryString: URLSearchParams) => {
   const [name, setName] = useState(queryString.get("name") || "");
@@ -33,12 +35,16 @@ const useContactCreation = (queryString: URLSearchParams) => {
   const handleSubmission = async () => {
     if (validate()) {
       const contact = { ...contactList, name, phone };
-      const response = await contactService.createContact(contact) as Contact;
-      if (redirectUrl) {
-        navigate(`${redirectUrl}&name=${name}&contactId=${response.id}`);
-        return;
+      try {
+        const response = await contactService.createContact(contact) as Contact;
+        if (redirectUrl) {
+          navigate(`${redirectUrl}&name=${name}&contactId=${response.id}`);
+          return;
+        }
+        navigate(ContactsUrls.list);
+      } catch (error: unknown) {
+        toast.error(parseApiError(error, 'Could not create the contact. Please try again.'));
       }
-      navigate(ContactsUrls.list);
     }
   };
 

@@ -247,11 +247,11 @@ const useAttendanceEditScreen = () => {
       workModeId !== attendance?.workMode?.id?.toString() ||
       notes !== attendance?.notes ||
       date !== attendance?.date ||
-      workedQuantity !== attendance?.workedQuantity ||
+      workedQuantity !== String(attendance?.workedQuantity ?? '') ||
       !arraysEqual(attendanceSplit, attendance?.attendanceSplits ?? []) ||
       uploadedImages?.length > 0 ||
       removeImages?.length > 0 ||
-      viewImages?.length !== attendance?.images?.length
+      viewImages?.length !== (attendance?.images?.length ?? 0)
     );
   };
 

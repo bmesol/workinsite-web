@@ -94,7 +94,7 @@ const useSupervisorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [checkingIn, setCheckingIn] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedSite, setSelectedSite] = useState<Site | null>(null);
+  const [showSitePicker, setShowSitePicker] = useState(false);
 
   useEffect(() => {
     isMounted.current = true;
@@ -200,44 +200,51 @@ const useSupervisorDashboard = () => {
     if (isMounted.current) setRefreshing(false);
   }, [fetchAll]);
 
-  const handleSelectSite = useCallback((site: Site) => {
-    setSelectedSite(site);
+  // Opens the site-picker modal (mobile: tapping "Check In to Site" button)
+  const handleCheckIn = useCallback(() => {
+    setShowSitePicker(true);
   }, []);
 
-const handleMarkAttendance = useCallback(async () => {
-  if (!userProfile?.id || !selectedSite) return;
-  setCheckingIn(true);
-  try {
-    const location = await getLocation(selectedSite.id);   // 👈 maathunathu
-    const checkInTime = formatToApiTime(new Date());
-    await supervisorService.createSupervisorAttendance({
-      date: today,
-      time: checkInTime,
-      siteId: selectedSite.id,
-      supervisorId: Number(userProfile.id),
-      currentLocation: {
-        lat: location.lat,
-        lng: location.lng,
-        address: location.address,
-      },
-    });
-    toast.success('Checked in successfully ✓');
-    setSelectedSite(null);
-    await fetchAll();
-  } catch (err: any) {
-    if (err?.message === 'LOCATION_PERMISSION_DENIED') {
-      toast.error('Location permission denied. Please allow location access.');
-    } else if (err?.message === 'GEOLOCATION_NOT_SUPPORTED') {
-      toast.error('Your browser does not support location.');
-    } else if (err?.response?.data?.[0]?.message) {
-      toast.error(err.response.data[0].message);
-    } else {
-      toast.error('Check-in failed. Please try again.');
+  const closeSitePicker = useCallback(() => {
+    setShowSitePicker(false);
+  }, []);
+
+  // Called when user picks a site from the picker modal
+  const handleSiteSelected = useCallback(async (site: Site) => {
+    if (!userProfile?.id) return;
+    setShowSitePicker(false);
+    setCheckingIn(true);
+    try {
+      const location = await getLocation(site.id);
+      const checkInTime = formatToApiTime(new Date());
+      await supervisorService.createSupervisorAttendance({
+        date: today,
+        time: checkInTime,
+        siteId: site.id,
+        supervisorId: Number(userProfile.id),
+        currentLocation: {
+          lat: location.lat,
+          lng: location.lng,
+          address: location.address,
+        },
+      });
+      toast.success('Checked in successfully ✓');
+      await fetchAll();
+    } catch (err: unknown) {
+      const anyErr = err as { message?: string; response?: { data?: { message?: string }[] } };
+      if (anyErr?.message === 'LOCATION_PERMISSION_DENIED') {
+        toast.error('Location permission denied. Please allow location access.');
+      } else if (anyErr?.message === 'GEOLOCATION_NOT_SUPPORTED') {
+        toast.error('Your browser does not support location.');
+      } else if (anyErr?.response?.data?.[0]?.message) {
+        toast.error(anyErr.response.data[0].message);
+      } else {
+        toast.error('Check-in failed. Please try again.');
+      }
+    } finally {
+      if (isMounted.current) setCheckingIn(false);
     }
-  } finally {
-    if (isMounted.current) setCheckingIn(false);
-  }
-}, [userProfile?.id, today, getLocation, fetchAll, supervisorService, selectedSite]);
+  }, [userProfile?.id, today, getLocation, fetchAll, supervisorService]);
 
   // Deletes a specific check-in record (mobile parity — per record, not global)
   const handleCheckOut = useCallback(
@@ -261,7 +268,7 @@ const handleMarkAttendance = useCallback(async () => {
     mySites,
     mySite,
     availableSites,
-    selectedSite,
+    showSitePicker,
     todayWorkers,
     myTasks,
     weekHistory,
@@ -270,8 +277,9 @@ const handleMarkAttendance = useCallback(async () => {
     loading,
     checkingIn,
     refreshing,
-    handleSelectSite,
-    handleMarkAttendance,
+    handleCheckIn,
+    closeSitePicker,
+    handleSiteSelected,
     handleCheckOut,
     handleRefresh,
   };

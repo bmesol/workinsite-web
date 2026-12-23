@@ -1,8 +1,11 @@
-import { MapPin, Loader2, CheckCircle2, LogOut, ChevronRight, Users, ClipboardList, CalendarDays } from 'lucide-react';
+import { useState } from 'react';
+import { MapPin, Loader2, CheckCircle2, Trash2, ChevronRight, Users, ClipboardList, CalendarDays } from 'lucide-react';
 import { useSupervisorDashboard, type AttendanceItem, type Task, type SupervisorAttendance, type Site } from './useSupervisorDashboard';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
 import { SITE_STATUS } from '@/shared/constants/appEnums';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
+import { DeleteConfirmDialog } from '@/shared/components/DeleteConfirmDialog/DeleteConfirmDialog';
 
 // ── Section Title ──────────────────────────────────────────────────────────────
 const SectionTitle = ({
@@ -81,24 +84,26 @@ const SiteDot = ({ status }: { status: string }) => (
 const SupervisorDashboard = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const [deleteTarget, setDeleteTarget] = useState<SupervisorAttendance | null>(null);
   const {
     userProfile,
     todayCheckIns,
     mySite,
     availableSites,
-    selectedSite,
+    showSitePicker,
     todayWorkers,
     myTasks,
     weekHistory,
     stats,
     loading,
     checkingIn,
-    handleSelectSite,
-    handleMarkAttendance,
+    handleCheckIn,
+    closeSitePicker,
+    handleSiteSelected,
     handleCheckOut,
   } = useSupervisorDashboard();
 
-  const greetingName = userProfile?.name?.split(' ')[0] ?? '';
+  const greetingName = userProfile?.name ?? '';
   const isCheckedIn = todayCheckIns.length > 0;
 
   const navigateToAttendanceList = () => navigate('/attendance');
@@ -128,7 +133,7 @@ const SupervisorDashboard = () => {
       {/* ── Content ────────────────────────────────────────────────────── */}
       <div className="w-full space-y-5" style={{ padding: '1.25rem 1rem' }}>
 
-        {/* ── Today's Check-ins (multi-site list) ─────────────────────── */}
+        {/* ── Today's Check-ins list ──────────────────────────────────── */}
         {isCheckedIn && (
           <div>
             <SectionTitle>{t("Today's Check-ins")}</SectionTitle>
@@ -143,14 +148,14 @@ const SupervisorDashboard = () => {
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: '#16a34a' }} />
+                        <MapPin className="w-4 h-4 flex-shrink-0" style={{ color: '#dc2626' }} />
                         <span className="truncate" style={{ fontSize: 'var(--font-sm)', fontWeight: 700, color: '#15803d' }}>
-                          {ci.site?.name ?? 'Site'}
+                          {ci.site?.name ?? t('Site')}
                         </span>
                       </div>
                       <p style={{ fontSize: 'var(--font-xs)', color: '#374151' }}>
-  {ci.date}{ci.time ? `  ·  ${ci.time}` : ''}
-</p>
+                        {ci.date}{ci.time ? `  ·  ${ci.time}` : ''}
+                      </p>
                       {ci.currentLocation?.address && (
                         <div className="flex items-start gap-1 mt-1">
                           <MapPin className="w-3 h-3 flex-shrink-0 mt-0.5" style={{ color: '#16a34a' }} />
@@ -162,11 +167,11 @@ const SupervisorDashboard = () => {
                     </div>
                     {isLast && (
                       <button
-                        onClick={() => handleCheckOut(ci)}
-                        className="flex-shrink-0 ml-3"
-                        aria-label={t('Check Out')}
+                        onClick={() => setDeleteTarget(ci)}
+                        className="flex-shrink-0 ml-3 p-1 rounded-full hover:bg-red-50 transition-colors"
+                        aria-label={t('Delete')}
                       >
-                        <LogOut className="w-5 h-5" style={{ color: '#ef4444' }} />
+                        <Trash2 className="w-5 h-5" style={{ color: '#dc3848' }} />
                       </button>
                     )}
                   </div>
@@ -176,69 +181,32 @@ const SupervisorDashboard = () => {
           </div>
         )}
 
-        {/* ── Available Sites — select the site you're working at today ── */}
+        {/* ── Check In to Site button — always visible while there are unvisited sites ── */}
         {availableSites.length > 0 && (
-          <div>
-            <SectionTitle>{t('Select Your Site')}</SectionTitle>
-            <div className="space-y-2">
-              {availableSites.map((site: Site) => {
-                const isSelected = selectedSite?.id === site.id;
-                return (
-                  <div
-                    key={site.id}
-                    onClick={() => handleSelectSite(site)}
-                    className="flex items-center gap-3 cursor-pointer"
-                    style={{
-                      borderRadius: '1rem',
-                      padding: '1rem',
-                      background: isSelected ? 'var(--primary-side)' : 'var(--card)',
-                      border: `1.5px solid ${isSelected ? 'var(--primary)' : 'var(--border)'}`,
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <SiteDot status={site.status} />
-                    <div className="flex-1 min-w-0">
-                      <p className="truncate" style={{ fontSize: 'var(--font-sm)', fontWeight: 700, color: 'var(--foreground)' }}>
-                        {site.name}
-                      </p>
-                      <p style={{ fontSize: 'var(--font-xs)', color: '#9ca3af', marginTop: 2 }}>{site.status}</p>
-                    </div>
-                    {isSelected && (
-                      <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--primary)' }} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ── Mark Attendance — shown only after a site is selected ────── */}
-        {selectedSite && (
           <button
-            onClick={handleMarkAttendance}
+            onClick={handleCheckIn}
             disabled={checkingIn}
-            className="w-full flex items-center gap-4"
-            style={{ borderRadius: '1rem', padding: '1.25rem', background: 'var(--primary-side)', border: '1.5px solid var(--primary)', opacity: checkingIn ? 0.6 : 1 }}
+            className="w-full"
+            style={{
+              borderRadius: '0.875rem',
+              padding: '1rem 1.25rem',
+              background: 'var(--primary)',
+              opacity: checkingIn ? 0.6 : 1,
+              textAlign: 'center',
+              cursor: checkingIn ? 'not-allowed' : 'pointer',
+            }}
           >
             {checkingIn ? (
-              <Loader2 className="w-6 h-6 animate-spin mx-auto" style={{ color: 'var(--secondary)' }} />
+              <Loader2 className="w-5 h-5 animate-spin mx-auto" style={{ color: '#fff' }} />
             ) : (
               <>
-                <div
-                  className="flex-shrink-0 flex items-center justify-center"
-                  style={{ width: 48, height: 48, borderRadius: '0.75rem', background: 'var(--card)', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}
-                >
-                  <MapPin className="w-6 h-6" style={{ color: 'var(--primary)' }} />
-                </div>
-                <div className="text-left">
-                  <p style={{ fontSize: 'var(--font-md)', fontWeight: 700, color: 'var(--foreground)' }}>
-                    {t('Mark Attendance')}
-                  </p>
-                  <p style={{ fontSize: 'var(--font-xs)', color: '#6b7280', marginTop: 2 }}>
-                    {selectedSite.name} · {t('Tap to record your location')}
-                  </p>
-                </div>
+                <p style={{ fontSize: 'var(--font-md)', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                  <CheckCircle2 style={{ width: 18, height: 18, flexShrink: 0 }} />
+                  {isCheckedIn ? t('Check In to Another Site') : t('Check In to Site')}
+                </p>
+                <p style={{ fontSize: 'var(--font-xs)', color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>
+                  {t('Tap to record location & start shift')}
+                </p>
               </>
             )}
           </button>
@@ -316,14 +284,14 @@ const SupervisorDashboard = () => {
           </div>
         </div>
 
-        {/* ── Mark Worker Attendance ──────────────────────────────────── */}
+        {/* ── Mark Worker Attendance quick action — only when checked in ── */}
         {isCheckedIn && (
           <button
             onClick={navigateAttendance}
             className="w-full"
             style={{ borderRadius: '1rem', padding: '1rem', background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', fontSize: 'var(--font-sm)', fontWeight: 700 }}
           >
-            + Mark Worker Attendance
+            + {t('Mark Worker Attendance')}
           </button>
         )}
 
@@ -331,7 +299,7 @@ const SupervisorDashboard = () => {
         {todayWorkers.length > 0 && (
           <div>
             <SectionTitle onViewAll={navigateToAttendanceList}>
-              Workers — Today ({todayWorkers.length})
+              {t('Workers')} — {t('Today')} ({todayWorkers.length})
             </SectionTitle>
             <ListCard>
               {todayWorkers.slice(0, 8).map((w: AttendanceItem, idx: number) => (
@@ -357,7 +325,7 @@ const SupervisorDashboard = () => {
                   className="w-full flex items-center justify-center gap-1"
                   style={{ padding: '0.75rem', background: 'var(--background)', fontSize: 'var(--font-xs)', fontWeight: 600, color: '#2563eb' }}
                 >
-                  +{todayWorkers.length - 8} more <ChevronRight className="w-3 h-3" />
+                  +{todayWorkers.length - 8} {t('more')} <ChevronRight className="w-3 h-3" />
                 </button>
               )}
             </ListCard>
@@ -368,7 +336,7 @@ const SupervisorDashboard = () => {
         {myTasks.length > 0 && (
           <div>
             <SectionTitle onViewAll={navigateToTaskList}>
-              My Tasks ({myTasks.length})
+              {t('My Tasks')} ({myTasks.length})
             </SectionTitle>
             <ListCard>
               {myTasks.map((task: Task, idx: number) => (
@@ -408,10 +376,10 @@ const SupervisorDashboard = () => {
           </div>
         )}
 
-        {/* ── Week History ─────────────────────────────────────────────── */}
+        {/* ── My Attendance — This Week ─────────────────────────────── */}
         {weekHistory.length > 0 && (
           <div>
-            <SectionTitle>My Attendance — This Week</SectionTitle>
+            <SectionTitle>{t('My Attendance — This Week')}</SectionTitle>
             <ListCard>
               {weekHistory.map((entry: SupervisorAttendance, idx: number) => (
                 <div
@@ -420,6 +388,9 @@ const SupervisorDashboard = () => {
                   style={{ padding: '0.75rem 1rem', borderBottom: idx < weekHistory.length - 1 ? '1px solid var(--border)' : undefined }}
                 >
                   <p style={{ fontSize: 'var(--font-sm)', color: 'var(--foreground)' }}>{entry.date}</p>
+                  {entry.time && (
+                    <p style={{ fontSize: 'var(--font-xs)', color: '#6b7280', flex: 1, textAlign: 'center' }}>{entry.time}</p>
+                  )}
                   <div className="w-2 h-2 rounded-full" style={{ background: '#22c55e' }} />
                 </div>
               ))}
@@ -429,6 +400,65 @@ const SupervisorDashboard = () => {
 
         <div style={{ height: 24 }} />
       </div>
+
+      {/* ── Delete Attendance Confirmation ───────────────────────────── */}
+      <DeleteConfirmDialog
+        open={deleteTarget !== null}
+        title={t('Delete Attendance')}
+        description={t('Are you sure you want to delete this attendance record? This action cannot be undone.')}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) handleCheckOut(deleteTarget);
+          setDeleteTarget(null);
+        }}
+      />
+
+      {/* ── Site Picker Dialog ─────────────────────────────────────────── */}
+      <Dialog open={showSitePicker} onOpenChange={(open) => !open && closeSitePicker()}>
+        <DialogContent className="max-w-md gap-0 p-6">
+          <DialogHeader className="pb-4">
+            <DialogTitle style={{ fontSize: 'var(--font-md)', fontWeight: 700, color: 'var(--foreground)' }}>
+              {t('Select Site to Check In')}
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* Site list */}
+          <div className="overflow-y-auto max-h-[60vh]">
+            {availableSites.length === 0 ? (
+              <p style={{ textAlign: 'center', color: '#9ca3af', paddingTop: '1.5rem', paddingBottom: '0.5rem', fontSize: 'var(--font-sm)' }}>
+                {t('No available sites')}
+              </p>
+            ) : (
+              availableSites.map((site: Site) => (
+                <button
+                  key={site.id}
+                  onClick={() => handleSiteSelected(site)}
+                  className="w-full flex items-center gap-3 hover:bg-black/5 transition-colors rounded-sm"
+                  style={{
+                    padding: '0.875rem 0.25rem',
+                    borderBottom: '1px solid var(--border)',
+                    textAlign: 'left',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full flex-shrink-0"
+                    style={{ background: site.status === SITE_STATUS.WORKING ? '#22c55e' : '#f59e0b' }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="truncate" style={{ fontSize: 'var(--font-sm)', fontWeight: 600, color: 'var(--foreground)' }}>
+                      {site.name}
+                    </p>
+                    <p style={{ fontSize: 'var(--font-xs)', color: '#9ca3af', marginTop: 1 }}>{site.status}</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#9ca3af' }} />
+                </button>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

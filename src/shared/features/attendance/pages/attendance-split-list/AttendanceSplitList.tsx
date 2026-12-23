@@ -104,6 +104,7 @@ const AttendanceSplitList = ({
         {/* Actions */}
         <div className="flex items-center">
           <Button
+            type="button"
             variant="ghost"
             size="icon"
             disabled={!editable}
@@ -118,6 +119,7 @@ const AttendanceSplitList = ({
             <Pencil size={16} />
           </Button>
           <Button
+            type="button"
             variant="ghost"
             size="icon"
             disabled={!editable}

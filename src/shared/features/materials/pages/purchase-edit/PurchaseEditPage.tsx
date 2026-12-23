@@ -123,6 +123,8 @@ const PurchaseEditScreen = () => {
             placeholder={t('Enter bill number')}
             errorMessage={error.billNumber}
             isDisabled={!editable}
+            regex={"^[-A-Za-z0-9\\s.,/&#()]*$"}
+            length={200}
           />
 
           {/* Site */}
@@ -196,10 +198,12 @@ const PurchaseEditScreen = () => {
             label={t('GST')}
             required
             inputValue={gst}
-            setInputValue={setGst}
+            setInputValue={(v) => setGst(v.toUpperCase())}
             placeholder={t('Enter GST')}
             errorMessage={error.gst}
             isDisabled={!editable}
+            regex={"^[A-Za-z0-9]*$"}
+            length={15}
           />
 
           {/* Additional Charges — read only */}
