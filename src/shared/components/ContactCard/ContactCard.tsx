@@ -22,6 +22,7 @@ const ContactCard = (props: ContactCardProps) => {
     onPress,
     permissionKey,
     subDetails,
+    isActive,
   } = props;
 
   const { canEdit } = usePermission();
@@ -54,6 +55,12 @@ const ContactCard = (props: ContactCardProps) => {
               {initials}
             </AvatarFallback>
           </Avatar>
+          {isActive !== undefined && (
+            <span
+              className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white"
+              style={{ background: isActive ? "var(--success-color)" : "var(--danger-color)" }}
+            />
+          )}
         </div>
 
         {/* Contact Details */}

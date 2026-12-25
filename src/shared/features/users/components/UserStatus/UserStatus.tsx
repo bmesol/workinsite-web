@@ -9,6 +9,7 @@ const UserStatusLegend = () => {
       title={t("User Status")}
       ariaLabel={t("User Status Info")}
       items={USER_STATUS_LIST}
+      note={t("Inactive Users cannot be selected or assigned.")}
     />
   );
 };

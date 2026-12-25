@@ -18,6 +18,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { parseApiError } from '@/shared/utils/parseApiError';
 import { useUnsavedChangesGuard } from '@/shared/hooks/useUnsavedChangesGuard';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 type UploadedImage = {
   uri: string;   
@@ -115,6 +116,26 @@ const useAttendanceCreation = () => {
     resetFormFields();
   }, []);
 
+  // Auto-select "Planned Work" as the default Work Mode on creation
+  useEffect(() => {
+    const setDefaultWorkMode = async () => {
+      try {
+        const workModes = await workModeService.getWorkModes('');
+        if (!workModes?.length) return;
+        setWorkModeList(workModes);
+        const planned = workModes.find(wm =>
+          wm.name.toLowerCase().includes('planned'),
+        );
+        if (planned) {
+          setWorkModeId(planned.id.toString());
+        }
+      } catch {
+        // leave workModeId empty on failure — user selects manually
+      }
+    };
+    setDefaultWorkMode();
+  }, []);
+
   const { error, validate, setError, initialError } =
     useAttendanceInputValidate({
       date,
@@ -184,15 +205,15 @@ const useAttendanceCreation = () => {
     setWorkTypeList(searchString ? workTypes.slice(0, 3) : workTypes);
   };
 
-const fetchWorkers = async (WorkerName: string = '') => {
-  const workers = await workerService.getWorkers({
-    WorkerName,
-    WorkerCategoryId: workType.workerCategory.id || undefined,
-  });
-
-  if (!workers) return;
-  setWorkerList(WorkerName ? workers.slice(0, 3) : workers);
-};
+  const fetchWorkers = async (WorkerName: string = '') => {
+    const workers = await workerService.getWorkers({
+      WorkerName,
+      WorkerCategoryId: workType.workerCategory.id || undefined,
+    });
+    if (!workers) return;
+    const filtered = activeUsersOnly<Worker>(workers);
+    setWorkerList(WorkerName ? filtered.slice(0, 3) : filtered);
+  };
   const fetchWageTypes = async (searchString: string = '') => {
     const wageTypes = await wageTypeService.getWageTypes(searchString);
     if (!wageTypes) return;
@@ -203,6 +224,24 @@ const fetchWorkers = async (WorkerName: string = '') => {
     const workModes = await workModeService.getWorkModes(searchString);
     if (!workModes) return;
     setWorkModeList(searchString ? workModes.slice(0, 3) : workModes);
+  };
+
+  const handleSiteChange = async (id: string) => {
+    setSiteId(id);
+    if (!id) {
+      setWageTypeId('');
+      setWageTypeList([]);
+      return;
+    }
+    try {
+      const fetchedSite = await siteService.getSite(parseInt(id));
+      if (fetchedSite?.wageType) {
+        setWageTypeId(fetchedSite.wageType.id.toString());
+        setWageTypeList([fetchedSite.wageType]);
+      }
+    } catch {
+      // leave wage type as-is if the fetch fails
+    }
   };
 
   // Fetches worked-vs-estimated quantity for the current site + work type + work mode
@@ -485,6 +524,8 @@ const handleSubmit = async () => {
     fetchWorkers,
     fetchWageTypes,
     fetchWorkModes,
+    // site change handler (auto-populates wage type)
+    handleSiteChange,
     // actions
     handleSubmit,
     resetFormFields,

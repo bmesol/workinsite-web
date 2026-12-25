@@ -12,9 +12,10 @@ interface StatusLegendDialogProps {
   title: string;
   ariaLabel: string;
   items: ReadonlyArray<{ key: string; labelKey: string; color: string }>;
+  note?: string;
 }
 
-const StatusLegendDialog = ({ title, ariaLabel, items }: StatusLegendDialogProps) => {
+const StatusLegendDialog = ({ title, ariaLabel, items, note }: StatusLegendDialogProps) => {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
 
@@ -45,6 +46,9 @@ const StatusLegendDialog = ({ title, ariaLabel, items }: StatusLegendDialogProps
               </li>
             ))}
           </ul>
+          {note && (
+            <p className="text-xs text-muted-foreground mt-3 border-t pt-3">{note}</p>
+          )}
         </DialogContent>
       </Dialog>
     </>

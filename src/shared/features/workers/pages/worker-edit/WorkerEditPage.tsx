@@ -40,7 +40,7 @@ const WorkerEditPage = () => {
   const [queryString] = useSearchParams();
   const [activeDialog, setActiveDialog] = useState<DialogType>(null);
   const closeDialog = () => setActiveDialog(null);
-  const { canEdit } = usePermission();
+  const { canEdit, canCreate } = usePermission();
   const editable = canEdit('Worker');
 
   const {
@@ -146,7 +146,7 @@ const WorkerEditPage = () => {
                 selectedValue={contactId}
                 onValueChange={handleContactChange}
                 onSearch={fetchContacts}
-                onCreate={handleContactCreate}
+                onCreate={canCreate ? handleContactCreate : undefined}
                 error={error.contact}
                 required
                 disabled={!editable}

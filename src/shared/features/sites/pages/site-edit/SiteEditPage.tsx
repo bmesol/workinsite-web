@@ -29,7 +29,7 @@ import { TriangleAlert } from "lucide-react";
 
 const SiteEditPage = () => {
   const { t } = useLanguage();
-  const { canEdit } = usePermission();
+  const { canEdit, canCreate } = usePermission();
   const { id } = useParams<string>();
   const [queryString] = useSearchParams();
   const [contactEditOpen, setContactEditOpen] = useState(false);
@@ -150,7 +150,7 @@ const SiteEditPage = () => {
                 selectedValue={clientId}
                 onValueChange={handleClientChange}
                 onSearch={fetchClients}
-                onCreate={handleClientCreate}
+                onCreate={canCreate ? handleClientCreate : undefined}
                 error={error.client}
                 required
                 disabled={!editable}
@@ -177,7 +177,7 @@ const SiteEditPage = () => {
                   selectedValue={contactId}
                   onValueChange={handleContactChange}
                   onSearch={fetchContacts}
-                  onCreate={handleContactCreate}
+                  onCreate={canCreate ? handleContactCreate : undefined}
                   error={error.contact}
                   required
                   disabled={!editable}

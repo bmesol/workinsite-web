@@ -18,6 +18,7 @@ import { SitesUrls } from "../../utils/urls";
 import { useSiteCreation } from "./useSiteCreation";
 import { ComboboxField } from "@/shared/components/FormFields/ComboBoxField";
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
+import { usePermission } from '@/shared/hooks/usePermission';
 import { UnsavedChangesDialog } from "@/shared/components/UnsavedChangesDialog/UnsavedChangesDialog";
 import { SubscribeDialog } from "../../../subscription/components/SubscribeDialog/SubscribeDialog";
 
@@ -25,6 +26,7 @@ import { SubscribeDialog } from "../../../subscription/components/SubscribeDialo
 
 const SiteCreationPage = () => {
   const { t } = useLanguage();
+  const { canCreate } = usePermission();
   const [queryString] = useSearchParams();
   const [contactEditOpen, setContactEditOpen] = useState(false);
   const [supervisorAddOpen, setSupervisorAddOpen] = useState(false);
@@ -108,7 +110,7 @@ const SiteCreationPage = () => {
               selectedValue={clientId}
               onValueChange={handleClientChange}
               onSearch={fetchClients}
-              onCreate={handleClientCreate}
+              onCreate={canCreate ? handleClientCreate : undefined}
               error={error.client}
               required
             />
@@ -133,7 +135,7 @@ const SiteCreationPage = () => {
                 selectedValue={contactId}
                 onValueChange={handleContactChange}
                 onSearch={fetchContacts}
-                onCreate={handleContactCreate}
+                onCreate={canCreate ? handleContactCreate : undefined}
                 error={error.contact}
                 required
               />
@@ -172,6 +174,7 @@ const SiteCreationPage = () => {
                 rows={4}
               />
             </div>
+
           </div>
 
           {/* Row 3: Supervisors + Status */}

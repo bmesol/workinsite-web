@@ -349,6 +349,7 @@ import { toast } from 'sonner';
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
 import { useTaskService } from '../../service/TaskService';
 import { useSiteService } from '@/shared/features/sites/service/SiteService';
+import { activeUsersOnly, isActiveUser } from '@/shared/helpers/UserStatusHelper';
 import { useTaskInputValidate } from '../../components/InputValidate/TaskInputValidate';
 import { priorityTaskType, statusTaskType } from '../../DTOs/TaskProps';
 import { SITE_STATUS, TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from '@/shared/constants/appEnums';
@@ -396,6 +397,7 @@ export const useTaskEdit = (id: string) => {
   const [newRemark, setNewRemark] = useState('');
   const [siteList, setSiteList] = useState<any[]>([]);
   const [supervisorList, setSupervisorList] = useState<any[]>([]);
+  const [isSupervisorLoading, setIsSupervisorLoading] = useState(false);
   const [taskDetails, setTaskDetails] = useState<Task>();
   const [uploadedImages, setUploadedImages] = useState<UploadedImage[]>([]);
   const [showImage, setShowImage] = useState<ShowImage[]>([]);
@@ -429,9 +431,7 @@ export const useTaskEdit = (id: string) => {
 
       // NOTE: mobile does not filter this by role name — everyone linked
       // to the site under `supervisors` is eligible for assignment.
-      const supervisors = data.site?.supervisors || [];
-
-      setSupervisorList(supervisors);
+      setSupervisorList(activeUsersOnly(data.site?.supervisors, data.assignedTo?.id));
       setTaskName(data.taskName);
       setSiteId(String(data.site?.id));
       setSiteList([data.site]);
@@ -471,13 +471,16 @@ export const useTaskEdit = (id: string) => {
 
     if (!newSiteId) return;
 
+    setIsSupervisorLoading(true);
     try {
       const site = await siteService.getSite(parseInt(newSiteId));
       // NOTE: mobile does not filter this by role name — everyone linked
       // to the site under `supervisors` is eligible for assignment.
-      setSupervisorList(site?.supervisors || []);
+      setSupervisorList(activeUsersOnly(site?.supervisors));
     } catch {
       setSupervisorList([]);
+    } finally {
+      setIsSupervisorLoading(false);
     }
   };
 
@@ -562,6 +565,7 @@ export const useTaskEdit = (id: string) => {
     value: item.id.toString(),
     phone: item.phone,
     role: item.role,
+    isActive: isActiveUser(item),
   }));
 
   // ── Web file picker (replaces launchImageLibrary + ImageResizer) ────────
@@ -690,6 +694,7 @@ export const useTaskEdit = (id: string) => {
     remarks, setRemarks,
     siteList,
     supervisorList,
+    isSupervisorLoading,
     handleSiteChange,
     handleSubmission,
     handleImageUpload,

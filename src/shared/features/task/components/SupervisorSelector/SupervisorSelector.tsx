@@ -4,6 +4,7 @@ import { cn } from '@/shared/components/lib/utils';
 interface SupervisorOption {
   label: string;
   value: string;
+  isActive?: boolean;
 }
 
 interface SupervisorSelectorProps {
@@ -23,11 +24,13 @@ const SupervisorSelector = ({
     <div className="max-h-[400px] overflow-y-auto">
       {supervisorDetails?.map(item => {
         const isSelected = supervisorId === item.value;
+        const isInactive = item.isActive === false;
 
         return (
           <button
             key={item.value}
             type="button"
+            disabled={isInactive}
             onClick={() => {
               setSupervisorId(item.value);
               onSelect?.();
@@ -38,6 +41,7 @@ const SupervisorSelector = ({
                 ? 'bg-white border-[var(--primary)]'
                 : 'bg-[#F7F7F2] border-transparent',
             )}
+            style={{ opacity: isInactive ? 0.6 : 1, cursor: isInactive ? 'not-allowed' : 'pointer' }}
           >
             {/* ── Avatar ── */}
             <div
@@ -58,6 +62,11 @@ const SupervisorSelector = ({
               <span className="text-base font-semibold text-black">
                 {item.label}
               </span>
+              {isInactive && (
+                <span className="text-xs font-semibold" style={{ color: 'var(--danger-color)' }}>
+                  {' · Inactive'}
+                </span>
+              )}
             </div>
 
             {/* ── Tick / radio ── */}

@@ -7,6 +7,7 @@ export const usePermission = () => {
 
   const isSuperAdmin = PermissionHelper.hasFullAccess(user) && user?.role?.id === 1;
   const isAdmin = PermissionHelper.hasFullAccess(user) && user?.role?.id === 2;
+  const canCreate = PermissionHelper.hasFullAccess(user);
 
   const canView = (page: string) => PermissionHelper.canView(user, page);
   const canEdit = (page: string) => PermissionHelper.canEdit(user, page);
@@ -15,6 +16,7 @@ export const usePermission = () => {
     () => ({
       isSuperAdmin,
       isAdmin,
+      canCreate,
       canView,
       canEdit,
     }),

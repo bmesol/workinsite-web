@@ -12,6 +12,7 @@ import type { Supplier } from '@/shared/features/suppliers/DTOs/SupplierProps';
 import type { PurchaseMaterialCreationListProps } from '../../DTOs/PurchaseMaterialProps';
 import { formatDateToString } from '@/shared/features/attendance/utils/functions';
 import { parseApiError } from '@/shared/utils/parseApiError';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 export type UploadedImage = {
   uri: string;
@@ -76,7 +77,8 @@ export const usePurchaseCreation = () => {
   const fetchSuppliers = async (searchString: string = '') => {
     const suppliers = await supplierService.getSuppliers(searchString);
     if (!suppliers) return;
-    setSupplierList(searchString ? suppliers.slice(0, 3) : suppliers);
+    const filtered = activeUsersOnly<Supplier>(suppliers);
+    setSupplierList(searchString ? filtered.slice(0, 3) : filtered);
   };
 
   const supplierDetails = supplierList.map(supplier => ({

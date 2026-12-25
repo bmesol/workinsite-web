@@ -27,11 +27,13 @@ import {
 } from "@/shared/components/ui/dialog";
 import type { GenderTypes } from "../../DTOs/WorkerProps";
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
+import { usePermission } from '@/shared/hooks/usePermission';
 
 type DialogType = "kyc" | "bankAccount" | "upi" | "contactEdit" | null;
 
 const WorkerCreationPage = () => {
   const { t } = useLanguage();
+  const { canCreate } = usePermission();
   const [queryString] = useSearchParams();
   const [activeDialog, setActiveDialog] = useState<DialogType>(null);
   const closeDialog = () => setActiveDialog(null);
@@ -88,7 +90,7 @@ const WorkerCreationPage = () => {
               selectedValue={contactId}
               onValueChange={handleContactChange}
               onSearch={fetchContacts}
-              onCreate={handleContactCreate}
+              onCreate={canCreate ? handleContactCreate : undefined}
               error={error.contact}
               required
             />
@@ -99,7 +101,7 @@ const WorkerCreationPage = () => {
               selectedValue={workerCategoryId}
               onValueChange={handleWorkerCategoryChange}
               onSearch={fetchWorkerCategories}
-              onCreate={handleWorkerCategoryCreate}
+              onCreate={canCreate ? handleWorkerCategoryCreate : undefined}
               error={error.workerCategoryId}
               required
             />

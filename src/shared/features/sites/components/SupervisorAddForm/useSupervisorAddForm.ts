@@ -4,6 +4,7 @@ import type { SupervisorAddFormProps } from "./DTOs";
 import type { User } from "../../../users/DTOs/User";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { isActiveUser } from "@/shared/helpers/UserStatusHelper";
 
 const useSupervisorAddForm = (props: SupervisorAddFormProps) => {
   const { redirectUrl, redirectParams, supervisorIds, setSupervisorIds, onClose } = props;
@@ -19,9 +20,10 @@ const useSupervisorAddForm = (props: SupervisorAddFormProps) => {
     if (!supervisors) return;
 
     const validSupervisors = supervisors.filter((item: User) =>
-      supervisorId
+      isActiveUser(item) &&
+      (supervisorId
         ? item.id !== parseInt(supervisorId) && !supervisorIds.includes(item.id)
-        : !supervisorIds.includes(item.id)
+        : !supervisorIds.includes(item.id))
     );
 
     setSupervisorList(

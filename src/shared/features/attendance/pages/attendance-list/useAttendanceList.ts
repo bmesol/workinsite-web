@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { AttendanceUrls } from '../../utils/urls';
 import { toast } from 'sonner';
 import { parseApiError } from '@/shared/utils/parseApiError';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 interface WorkType {
   value: string;
@@ -256,7 +257,9 @@ export const useAttendanceList = () => {
       WorkerName,
       WorkerCategoryId: parseInt(workTypeId.workerCategoryId),
     });
-    setWorkerList(WorkerName ? workers.slice(0, 3) : workers);
+    if (!workers) return;
+    const filtered = activeUsersOnly<Worker>(workers);
+    setWorkerList(WorkerName ? filtered.slice(0, 3) : filtered);
   };
 
   const fetchWageTypes = async (searchString: string = '') => {

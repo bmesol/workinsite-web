@@ -1,7 +1,8 @@
 import { SupplierGetStartedPage } from "../supplier-get-started/SupplierGetStartedPage";
 import { ContactCard } from "@/shared/components/ContactCard/ContactCard";
 import { ContactCardSkeleton } from "@/shared/components/ContactCard/ContactCardSkeleton";
-import { Header } from "@/shared/components/Header/Header";
+import { Header, Actions } from "@/shared/components/Header/Header";
+import { SupplierStatusLegend } from "../../components/SupplierStatus/SupplierStatus";
 import { ContactTypes } from "../../../contacts/DTOs/ContactProps";
 import { useSupplierList } from "./useSupplierList";
 import { SuppliersUrls } from "../../utils/urls";
@@ -44,9 +45,12 @@ const SupplierListPage = () => {
         <ListPageHeaderSkeleton buttonWidths={["w-28"]} />
       ) : (
         <Header title={t('Supplier List')}>
-          <Button onClick={() => navigate(SuppliersUrls.create)} disabled={!editable}>
-            {t('New Supplier')}
-          </Button>
+          <Actions>
+            <SupplierStatusLegend />
+            <Button onClick={() => navigate(SuppliersUrls.create)} disabled={!editable}>
+              {t('New Supplier')}
+            </Button>
+          </Actions>
         </Header>
       )}
 
@@ -99,6 +103,7 @@ const SupplierListPage = () => {
                   confirmDelete(e, supplier.id)
                 }
                 permissionKey="Suppliers"
+                isActive={supplier.isActive ?? true}
               />
             </div>
           ))

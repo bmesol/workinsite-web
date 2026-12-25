@@ -19,6 +19,7 @@ interface ContactCardProps {
   onPress?: () => void;
   permissionKey?: string;
   subDetails?: SubDetail[];
+  isActive?: boolean;
 }
 
 export type { ContactCardProps };

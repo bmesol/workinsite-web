@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useSupervisorAttendanceService } from '../../service/SupervisorAttendanceService';
 import { createUserService } from '@/shared/features/users/services/UserService';
 import type { User } from '@/shared/features/users/DTOs/User';
+import { isActiveUser } from '@/shared/helpers/UserStatusHelper';
 import { getWeekRangeHyphen as getWeekRange } from '@/shared/utils/formatters';
 import type { SupervisorAttendance } from '../../DTOs/SupervisorAttendanceProps';
 import { useSupervisorAttendanceInputValidate } from '../../components/InputValidate/SupervisorAttendanceInputValidate';
@@ -99,7 +100,7 @@ export function useSupervisorAttendanceList() {
     try {
       const res = await userService.getUsers(text);
       const supervisors = (res || []).filter(
-        (u) => u.role?.name?.toLowerCase() === 'supervisor',
+        (u) => isActiveUser(u) && u.role?.name?.toLowerCase() === 'supervisor',
       );
       setSupervisorList(supervisors.slice(0, 3));
     } catch {

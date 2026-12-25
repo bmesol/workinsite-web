@@ -8,6 +8,7 @@ import type { WorkerTransactionProps } from '../../DTOs/WorkerTransaction';
 import type { Worker } from '@/shared/features/workers/DTOs/WorkerProps';
 import { WorkerTransactionUrls } from '../../utils/urls';
 import { parseApiError } from '@/shared/utils/parseApiError';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 const PAGE_SIZE = 3;
 
@@ -29,11 +30,12 @@ const useWorkerTransactionList = () => {
   const [filterOpen, setFilterOpen] = useState(false); 
   const [deleteId, setDeleteId] = useState<number | null>(null); 
 
-   const fetchWorkers = async (WorkerName: string = '') => {
-  const workers = await workerService.getWorkers({ WorkerName });
-  if (!workers) return;
-  setWorkerList(WorkerName ? workers.slice(0, 3) : workers);
-};
+  const fetchWorkers = async (WorkerName: string = '') => {
+    const workers = await workerService.getWorkers({ WorkerName });
+    if (!workers) return;
+    const filtered = activeUsersOnly<Worker>(workers);
+    setWorkerList(WorkerName ? filtered.slice(0, 3) : filtered);
+  };
 
   const workerDetails = workerList.map(item => ({
     label: item.name,
