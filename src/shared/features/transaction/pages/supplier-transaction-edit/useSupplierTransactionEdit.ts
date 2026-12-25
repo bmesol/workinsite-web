@@ -10,6 +10,7 @@ import type { SupplierTransactionProps } from '../../DTOs/SupplierTransaction';
 import { PaymentMethodEnum } from '../../DTOs/ClientTransaction';
 import { formatDateToString } from '@/shared/features/attendance/utils/functions';
 import { SupplierTransactionUrls } from '../../utils/urls';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 type PaymentMethodType = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
 
@@ -43,7 +44,8 @@ const useSupplierTransactionEdit = () => {
   const fetchSuppliers = async (searchString: string = '') => {
     const suppliers = await supplierService.getSuppliers(searchString);
     if (!suppliers) return;
-    setSupplierList(searchString ? suppliers.slice(0, 3) : suppliers);
+    const filtered = activeUsersOnly<Supplier>(suppliers);
+    setSupplierList(searchString ? filtered.slice(0, 3) : filtered);
   };
 
   const supplierDetails = supplierList.map(item => ({

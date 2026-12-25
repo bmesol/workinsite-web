@@ -9,6 +9,7 @@ import { useWorkerInputValidate } from '../../components/InputValidate/WorkerTra
 import { PaymentMethodEnum } from '../../DTOs/ClientTransaction';
 import { formatDateToString } from '@/shared/features/attendance/utils/functions';
 import { WorkerTransactionUrls } from '../../utils/urls';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 type PaymentMethodType = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
 
@@ -45,10 +46,11 @@ const useWorkerTransactionCreation = () => {
   };
 
   const fetchWorkers = async (WorkerName: string = '') => {
-  const workers = await workerService.getWorkers({ WorkerName });
-  if (!workers) return;
-  setWorkerList(WorkerName ? workers.slice(0, 3) : workers);
-};
+    const workers = await workerService.getWorkers({ WorkerName });
+    if (!workers) return;
+    const filtered = activeUsersOnly<Worker>(workers);
+    setWorkerList(WorkerName ? filtered.slice(0, 3) : filtered);
+  };
 
   const workerDetails = workerList.map(item => ({
     label: item.name,

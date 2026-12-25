@@ -3,6 +3,7 @@ import { ContactCard } from "@/shared/components/ContactCard/ContactCard";
 import { ContactCardSkeleton } from "@/shared/components/ContactCard/ContactCardSkeleton";
 import { Header, Actions } from "@/shared/components/Header/Header";
 import { ContactTypes } from "@/shared/features/contacts/DTOs/ContactProps";
+import { WorkerStatusLegend } from "../../components/WorkerStatus/WorkerStatus";
 import { useWorkerList } from "./useWorkList";
 import { useNavigate } from "react-router-dom";
 import { WorkersUrls } from "../../utils/urls";
@@ -62,6 +63,7 @@ const WorkerListPage = () => {
       ) : (
         <Header title={t('Worker List')}>
           <Actions>
+            <WorkerStatusLegend />
             <Button onClick={() => navigate(WorkersUrls.create)} disabled={!editable}>
               {t('Create Worker')}
             </Button>
@@ -120,6 +122,7 @@ const WorkerListPage = () => {
                     confirmDelete(e, worker.id)
                   }
                   permissionKey="Worker"
+                  isActive={worker.isActive ?? true}
                 />
               </div>
             );

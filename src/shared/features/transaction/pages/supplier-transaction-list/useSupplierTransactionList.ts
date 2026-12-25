@@ -8,6 +8,7 @@ import type { SupplierTransactionProps } from '../../DTOs/SupplierTransaction';
 import type { Supplier } from '@/shared/features/suppliers/DTOs/SupplierProps';
 import { SupplierTransactionUrls } from '../../utils/urls';
 import { parseApiError } from '@/shared/utils/parseApiError';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 const useSupplierTransactionList = () => {
   const navigate = useNavigate();
@@ -37,7 +38,8 @@ const useSupplierTransactionList = () => {
   const fetchSuppliers = async (searchString: string = '') => {
     const suppliers = await supplierService.getSuppliers(searchString);
     if (!suppliers) return;
-    setSupplierList(searchString ? suppliers.slice(0, 3) : suppliers);
+    const filtered = activeUsersOnly<Supplier>(suppliers);
+    setSupplierList(searchString ? filtered.slice(0, 3) : filtered);
   };
 
   const supplierDetails = supplierList.map(item => ({

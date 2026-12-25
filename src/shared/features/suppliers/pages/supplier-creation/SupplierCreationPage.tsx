@@ -26,6 +26,7 @@ import { useSupplierCreation } from "./useSupplierCreation";
 import { SuppliersUrls } from "../../utils/urls";
 import { FormSubmissionButtons } from "@/shared/components/FormFields/FormSubmissionButton";
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
+import { usePermission } from '@/shared/hooks/usePermission';
 import { UnsavedChangesDialog } from "@/shared/components/UnsavedChangesDialog/UnsavedChangesDialog";
 
 // ─── Dialog state type ────────────────────────────────────────────────────────
@@ -38,6 +39,7 @@ const SupplierCreationPage = () => {
   const [queryString] = useSearchParams();
   const [activeDialog, setActiveDialog] = useState<DialogType>(null);
   const { t } = useLanguage();
+  const { canCreate } = usePermission();
 
   const closeDialog = () => setActiveDialog(null);
 
@@ -91,7 +93,7 @@ const SupplierCreationPage = () => {
             selectedValue={contactId}
             onValueChange={handleContactChange}
             onSearch={fetchContacts}
-            onCreate={handleContactCreate}
+            onCreate={canCreate ? handleContactCreate : undefined}
             error={error.contact}
             required
           />

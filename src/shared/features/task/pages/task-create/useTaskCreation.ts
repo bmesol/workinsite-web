@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
 import { useSiteService } from '@/shared/features/sites/service/SiteService';
 import { useTaskService } from '../../service/TaskService';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 import { useTaskInputValidate } from '../../components/InputValidate/TaskInputValidate';
 import { priorityTaskType, statusTaskType } from '../../DTOs/TaskProps';
 import { SITE_STATUS, TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from '@/shared/constants/appEnums';
@@ -38,6 +39,7 @@ export const useTaskCreation = () => {
   const [siteList, setSiteList] = useState<Site[]>([]);
   const [supervisorId, setSupervisorId] = useState('');
   const [supervisorList, setSupervisorList] = useState<any[]>([]);
+  const [isSupervisorLoading, setIsSupervisorLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<UploadedImage[]>([]);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
@@ -94,6 +96,7 @@ export const useTaskCreation = () => {
 
     if (!id) return;
 
+    setIsSupervisorLoading(true);
     try {
       // The list/search response for a site may not include the nested
       // `supervisors` array (e.g. a lighter DTO for autocomplete results),
@@ -101,9 +104,11 @@ export const useTaskCreation = () => {
       const site = await siteService.getSite(parseInt(id));
       // NOTE: mobile does not filter this by role name — everyone linked
       // to the site under `supervisors` is eligible for assignment.
-      setSupervisorList(site?.supervisors || []);
+      setSupervisorList(activeUsersOnly(site?.supervisors));
     } catch {
       setSupervisorList([]);
+    } finally {
+      setIsSupervisorLoading(false);
     }
   };
 
@@ -294,6 +299,7 @@ export const useTaskCreation = () => {
     supervisorId,
     setSupervisorId,
     supervisorDetails,
+    isSupervisorLoading,
     loading,
     uploadedImages,
     setUploadedImages,

@@ -62,6 +62,7 @@ const AttendanceCreationPage = () => {
     setNotes,
     setUploadedImages,
     fetchSites,
+    handleSiteChange,
     fetchWorkTypes,
     fetchWorkers,
     fetchWageTypes,
@@ -110,7 +111,7 @@ const AttendanceCreationPage = () => {
                 label={t('Site')}
                 items={siteDetails}
                 selectedValue={siteId}
-                onValueChange={setSiteId}
+                onValueChange={handleSiteChange}
                 onSearch={fetchSites}
                 error={error.site}
                 required
@@ -197,6 +198,7 @@ const AttendanceCreationPage = () => {
               label={t('Add')}
               onClick={() => setIsSplitDialogOpen(true)}
               isColsTwo
+              required
               errorMessage={error.attendanceSplit}
             />
 

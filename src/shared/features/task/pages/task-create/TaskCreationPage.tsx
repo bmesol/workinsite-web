@@ -52,6 +52,7 @@ const TaskCreationPage = () => {
     supervisorId,
     setSupervisorId,
     supervisorDetails,
+    isSupervisorLoading,
     loading,
     uploadedImages,
     setUploadedImages,
@@ -80,6 +81,26 @@ const TaskCreationPage = () => {
             required
             disabled={!editable}
           />
+
+          {/* ── Assign Supervisor ── */}
+          <div>
+            <FormActionButton
+              heading={t('Assign Supervisor')}
+              label={t('Select')}
+              onClick={() => setSupervisorDialogOpen(true)}
+              isColsTwo={true}
+              required={true}
+              errorMessage={error.supervisor}
+              isAddDisabled={!editable || !siteId || isSupervisorLoading}
+            />
+
+            {supervisorId && (
+              <SelectedSupervisorCard
+                supervisorId={supervisorId}
+                supervisorDetails={supervisorDetails}
+              />
+            )}
+          </div>
 
           {/* Task Name */}
           <div className="flex flex-col gap-1.5">
@@ -146,27 +167,6 @@ const TaskCreationPage = () => {
               disabled={!editable}
             />
           </div>
-          {/* ── Assign Supervisor ── */}
-          {siteId && (
-            <div>
-              <FormActionButton
-                heading={t('Assign Supervisor')}
-                label={t('Select')}
-                onClick={() => setSupervisorDialogOpen(true)}
-                isColsTwo={true}
-                required={true}
-                errorMessage={error.supervisor}
-                isAddDisabled={!editable}
-              />
-
-              {supervisorId && (
-                <SelectedSupervisorCard
-                  supervisorId={supervisorId}
-                  supervisorDetails={supervisorDetails}
-                />
-              )}
-            </div>
-          )}
         </div>
 
         {/* ── Photos ── */}

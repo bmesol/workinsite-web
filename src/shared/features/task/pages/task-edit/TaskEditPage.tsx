@@ -64,6 +64,7 @@ export const TaskEditPage = () => {
     handleImageUpload,
     siteDetails,
     supervisorDetails,
+    isSupervisorLoading,
     taskDetails,
     newRemark, setNewRemark,
     taskCreatorId,
@@ -118,6 +119,37 @@ export const TaskEditPage = () => {
             error={error.site}
             disabled={!taskFieldPermissions.canEditCoreFields}
           />
+
+          {/* ── Assigned To / Assigned By ──
+              If the logged-in user is the assignee, show who assigned the task
+              (read-only). Otherwise show the assignee picker. */}
+          <div>
+            {isAssignee ? (
+              taskDetails?.assignedBy && (
+                <>
+                  <Label className="text-base font-medium">{t('AssignedBy')}</Label>
+                  <AssignedByCard assignedBy={taskDetails.assignedBy} />
+                </>
+              )
+            ) : (
+              <>
+                <FormActionButton
+                  heading={t('Assign Supervisor')}
+                  label={t('Select')}
+                  onClick={() => setSupervisorDialogOpen(true)}
+                  isColsTwo={true}
+                  isAddDisabled={!taskFieldPermissions.canEditAssignedTo || !siteId || isSupervisorLoading}
+                  errorMessage={error.supervisor}
+                />
+                {supervisorId && (
+                  <SelectedSupervisorCard
+                    supervisorId={supervisorId}
+                    supervisorDetails={supervisorDetails}
+                  />
+                )}
+              </>
+            )}
+          </div>
 
           {/* Task Name */}
           <div className="flex flex-col gap-1.5">
@@ -179,38 +211,6 @@ export const TaskEditPage = () => {
               disabled={!taskFieldPermissions.canEditRemarks}
             />
           </div>
-          {/* ── Assigned To / Assigned By ──
-              If the logged-in user is the assignee, show who assigned the task
-              (read-only). Otherwise show the assignee picker. */}
-          {siteId && (
-            <div>
-              {isAssignee ? (
-                taskDetails?.assignedBy && (
-                  <>
-                    <Label className="text-base font-medium">{t('AssignedBy')}</Label>
-                    <AssignedByCard assignedBy={taskDetails.assignedBy} />
-                  </>
-                )
-              ) : (
-                <>
-                  <FormActionButton
-                    heading={t('Assign Supervisor')}
-                    label={t('Select')}
-                    onClick={() => setSupervisorDialogOpen(true)}
-                    isColsTwo={true}
-                    isAddDisabled={!taskFieldPermissions.canEditAssignedTo}
-                    errorMessage={error.supervisor}
-                  />
-                  {supervisorId && (
-                    <SelectedSupervisorCard
-                      supervisorId={supervisorId}
-                      supervisorDetails={supervisorDetails}
-                    />
-                  )}
-                </>
-              )}
-            </div>
-          )}
         </div>
 
         {/* ── Remark chat history ── */}

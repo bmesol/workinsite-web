@@ -28,7 +28,7 @@ const ClientEditPage = () => {
   const { id } = useParams<string>();
   const [queryString] = useSearchParams();
   const { t } = useLanguage();
-  const { canEdit } = usePermission();
+  const { canEdit, canCreate } = usePermission();
   const editable = canEdit('Clients');
 
   const [isKycOpen, setIsKycOpen] = useState(false);
@@ -103,7 +103,7 @@ const ClientEditPage = () => {
                 selectedValue={contactId}
                 onValueChange={handleContactChange}
                 onSearch={fetchContacts}
-                onCreate={handleContactCreate}
+                onCreate={canCreate ? handleContactCreate : undefined}
                 error={error.contact}
                 required
                 disabled={!editable}

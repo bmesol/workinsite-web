@@ -219,7 +219,19 @@ const useClientTransactionEdit = () => {
     setClientList(searchString ? clients.slice(0, 3) : clients);
   };
 
+  const handleClientChange = (id: string | number) => {
+    setClientId(String(id));
+    setSplits([]);
+    setSplitSiteId('');
+    setSplitSiteList([]);
+    setAllSplitSites([]);
+  };
+
   const fetchSplitSites = async (searchString: string = '') => {
+    if (!clientId) {
+      setSplitSiteList([]);
+      return;
+    }
     let source = allSplitSites;
     if (!source.length) {
       const sites = await siteService.getSites({ status: SITE_STATUS.WORKING });
@@ -227,9 +239,12 @@ const useClientTransactionEdit = () => {
       setAllSplitSites(sites);
       source = sites;
     }
+    const clientSites = source.filter(s => s.client.id.toString() === clientId);
     const lower = searchString.toLowerCase();
     setSplitSiteList(
-      searchString ? source.filter(s => s.name.toLowerCase().includes(lower)) : source,
+      searchString
+        ? clientSites.filter(s => s.name.toLowerCase().includes(lower)).slice(0, 3)
+        : clientSites,
     );
   };
 
@@ -393,7 +408,7 @@ const useClientTransactionEdit = () => {
     handleSubmit,
     remark, setRemark,
     date, setDate,
-    clientId, setClientId,
+    clientId, setClientId: handleClientChange,
     fetchClients,
     clientDetails,
     paymentMethod,

@@ -48,16 +48,27 @@ const SiteCard = (props: { site: Site; index?: number; locked?: boolean }) => {
     flexShrink: 0,
   };
 
+  const buildShareMessage = () => {
+    const supervisorLines = (props.site.supervisors ?? []).map(
+      s => `${s.role?.name || 'Supervisor'}: ${s.name}${s.phone ? ` - ${s.phone}` : ''}`,
+    );
+    return [
+      `Site: ${props.site.name}`,
+      ...supervisorLines,
+      `Location: ${googleLocation}`,
+    ].join('\n');
+  };
+
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!googleLocation) return;
-    navigator.clipboard.writeText(googleLocation);
+    navigator.clipboard.writeText(buildShareMessage());
     setShareOpen(true);
   };
 
   const handleCopyLink = () => {
     if (!googleLocation) return;
-    navigator.clipboard.writeText(googleLocation);
+    navigator.clipboard.writeText(buildShareMessage());
     setCopyLabel("Copied");
   };
 
@@ -199,12 +210,10 @@ const SiteCard = (props: { site: Site; index?: number; locked?: boolean }) => {
             ))}
           </div>
 
-          {/* URL + Copy */}
+          {/* Message preview + Copy */}
           <div className="flex justify-center mt-2">
             <div className="border px-3 py-2 text-sm text-muted-foreground max-w-[180px] truncate">
-              {googleLocation && googleLocation.length > 15
-                ? googleLocation.slice(0, 25) + "..."
-                : googleLocation}
+              {`Site: ${props.site.name}`}
             </div>
             <div
               className="border px-3 py-2 text-sm cursor-pointer flex items-center gap-1.5 hover:bg-muted transition-colors"

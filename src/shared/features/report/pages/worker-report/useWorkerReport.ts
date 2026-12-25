@@ -4,6 +4,7 @@ import { getWeekRangeHyphen as getWeekRange, validateDates } from '@/shared/util
 import { useWorkerReportService } from '../../service/WorkerReportService';
 import { useSiteService } from '@/shared/features/sites/service/SiteService';
 import { useWorkerService } from '@/shared/features/workers/service/WorkerService';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 import type {
   WorkerReportSummaryItem,
   DateRange,
@@ -107,7 +108,7 @@ export function useWorkerReport() {
 
   const fetchWorkers = async (text: string) => {
     const res = await workerService.getWorkers(text ? { WorkerName: text } : {});
-    setWorkerOptions((res ?? []).slice(0, 5));
+    setWorkerOptions(activeUsersOnly<WorkerOption>(res ?? []).slice(0, 5));
   };
 
 

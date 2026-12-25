@@ -10,6 +10,8 @@ import type { Site } from "@/shared/features/sites/DTOs/SiteProps";
 import { useLanguage } from "@/shared/hooks/useLanguageContext";
 import { SITE_STATUS } from "@/shared/constants/appEnums";
 import { SubscriptionBanner } from "@/shared/features/subscription/components/SubscriptionBanner/SubscriptionBanner";
+import { isSiteLocked } from "@/shared/features/sites/utils/siteAccess";
+import { ACCESS_LEVEL_BADGE, ACCESS_LEVEL_LABEL } from "@/shared/features/subscription/utils/accessLevel";
 
 // ── Shared components ─────────────────────────────────────────────────────────
 import DashboardStatCard from "@/shared/components/DashboardStatCard/DashboardStatCard";
@@ -101,20 +103,26 @@ const TaskRow = memo(
     prev.urgent === next.urgent,
 );
 
-const SiteRow = ({ site, onClick }: { site: Site; onClick: () => void }) => {
+const SiteRow = ({ site, onClick, locked = false }: { site: Site; onClick?: () => void; locked?: boolean }) => {
   const { t } = useLanguage();
   const badge = STATUS_BADGE_COLORS[site.status] ?? {
     bg: "#f3f4f6",
     text: "#374151",
   };
+  const noAccessBadge = ACCESS_LEVEL_BADGE.Archived;
   return (
     <button
-      onClick={onClick}
-      className="w-full flex items-center py-3 text-left hover:bg-gray-50 transition-colors rounded-lg"
+      onClick={locked ? undefined : onClick}
+      tabIndex={locked ? -1 : undefined}
+      className={`w-full flex items-center py-3 text-left rounded-lg transition-colors ${
+        locked
+          ? "opacity-50 cursor-not-allowed"
+          : "hover:bg-gray-50 cursor-pointer"
+      }`}
     >
       <span
         className="w-2 h-2 rounded-full mr-3 shrink-0"
-        style={{ backgroundColor: STATUS_DOT_COLORS[site.status] ?? "#888" }}
+        style={{ backgroundColor: locked ? "#888" : (STATUS_DOT_COLORS[site.status] ?? "#888") }}
       />
       <span className="flex-1 min-w-0 flex items-center gap-2">
         <span
@@ -123,16 +131,25 @@ const SiteRow = ({ site, onClick }: { site: Site; onClick: () => void }) => {
         >
           {site.name}
         </span>
-        <span
-          className="inline-flex px-2 py-0.5 rounded-full font-semibold shrink-0"
-          style={{
-            fontSize: "var(--font-xs)",
-            backgroundColor: badge.bg,
-            color: badge.text,
-          }}
-        >
-          {site.status}
-        </span>
+        {locked ? (
+          <span
+            className={`inline-flex px-2 py-0.5 rounded-full font-semibold shrink-0 border ${noAccessBadge.bg} ${noAccessBadge.text} ${noAccessBadge.border}`}
+            style={{ fontSize: "var(--font-xs)" }}
+          >
+            {t(ACCESS_LEVEL_LABEL.Archived)}
+          </span>
+        ) : (
+          <span
+            className="inline-flex px-2 py-0.5 rounded-full font-semibold shrink-0"
+            style={{
+              fontSize: "var(--font-xs)",
+              backgroundColor: badge.bg,
+              color: badge.text,
+            }}
+          >
+            {site.status}
+          </span>
+        )}
       </span>
       <ChevronRightIcon className="ml-2 shrink-0" />
     </button>
@@ -549,13 +566,17 @@ const EngineerDashboard = () => {
               ) : (
                 filteredSites
                   .slice(0, 5)
-                  .map((site) => (
-                    <SiteRow
-                      key={site.id}
-                      site={site}
-                      onClick={() => navigate(SitesUrls.edit(site.id))}
-                    />
-                  ))
+                  .map((site) => {
+                    const locked = isSiteLocked(site);
+                    return (
+                      <SiteRow
+                        key={site.id}
+                        site={site}
+                        locked={locked}
+                        onClick={locked ? undefined : () => navigate(SitesUrls.edit(site.id))}
+                      />
+                    );
+                  })
               )}
             </div>
             {filteredSites.length > 5 && (

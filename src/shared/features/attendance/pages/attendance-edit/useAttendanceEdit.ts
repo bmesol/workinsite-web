@@ -18,6 +18,7 @@ import type { WorkMode } from '@/shared/features/workers/DTOs/WorkModeProps';
 import type { AttendanceProps, AttendanceSplit } from '../../DTOs/AttendanceProps';
 import { useAttendanceInputValidate } from '../../components/InputValidate/AttendanceValidate';
 import { parseApiError } from '@/shared/utils/parseApiError';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 
 type UploadedImage = {
   uri: string;
@@ -164,7 +165,9 @@ const useAttendanceEditScreen = () => {
       WorkerName,
       WorkerCategoryId: workType.workerCategory.id,
     });
-    setWorkerList(WorkerName ? workers.slice(0, 3) : workers);
+    if (!workers) return;
+    const filtered = activeUsersOnly<Worker>(workers);
+    setWorkerList(WorkerName ? filtered.slice(0, 3) : filtered);
   };
 
   const fetchWageTypes = async (searchString: string = '') => {

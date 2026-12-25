@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
-import { Check, ChevronDown, ChevronUp, ChevronsUpDown, Plus } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -180,22 +180,32 @@ const SelectComboField = ({
                   })}
                 </CommandGroup>
 
-                {onCreate && (
-                  <div className="border-t p-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full gap-1.5 justify-start text-primary"
-                      onClick={() => {
-                        onCreate(searchValue);
-                        setIsOpen(false);
-                      }}
-                    >
-                      <Plus className="h-4 w-4" />
-                      {t("Create new")} {(label ?? "").toLowerCase()}
-                    </Button>
-                  </div>
-                )}
+                {onCreate &&
+                  searchValue.trim().length >= 3 &&
+                  !items.some(
+                    (i) => i.label.toLowerCase() === searchValue.trim().toLowerCase(),
+                  ) && (
+                    <div className="border-t">
+                      <button
+                        type="button"
+                        className="w-full flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-accent/50 transition-colors"
+                        onClick={() => {
+                          onCreate(searchValue.trim());
+                          setIsOpen(false);
+                        }}
+                      >
+                        <span
+                          className="text-sm flex-1 text-left truncate"
+                          style={{ color: "var(--secondary)" }}
+                        >
+                          {searchValue}
+                        </span>
+                        <span className="text-xs font-bold px-3 py-1 rounded-full ml-2 shrink-0 whitespace-nowrap bg-primary text-primary-foreground">
+                          + {t("Create New")}
+                        </span>
+                      </button>
+                    </div>
+                  )}
               </CommandList>
             </Command>
           </PopoverContent>

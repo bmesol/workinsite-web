@@ -3,6 +3,7 @@ import { useSupplierTransactionReportService } from '../../service/SupplierTrans
 import { useSupplierService } from '@/shared/features/suppliers/service/SupplierService';
 import { getWeekRangeHyphen as getWeekRange } from '@/shared/utils/formatters';
 import { parseApiError } from '@/shared/utils/parseApiError';
+import { activeUsersOnly } from '@/shared/helpers/UserStatusHelper';
 import type { DateRange, DateRangeOption, SelectOption } from '../../DTOs/WorkerreportProps';
 import type {
   SupplierTransactionReportItem,
@@ -123,7 +124,7 @@ export function useSupplierTransactionReport() {
   const fetchSuppliers = async (text: string) => {
     try {
       const res = await supplierService.getSuppliers(text);
-      setSupplierOptions((res ?? []).slice(0, 5));
+      setSupplierOptions(activeUsersOnly<{ id: number; name: string }>(res ?? []).slice(0, 5));
     } catch { /* silent */ }
   };
 

@@ -20,12 +20,14 @@ import {
 } from "@/shared/components/ui/dialog";
 import { ComboboxField } from "@/shared/components/FormFields/ComboBoxField";
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
+import { usePermission } from '@/shared/hooks/usePermission';
 
 const ClientCreationPage = () => {
   const [queryString] = useSearchParams();
   const [isKycOpen, setIsKycOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const { t } = useLanguage();
+  const { canCreate } = usePermission();
 
   const {
     name,
@@ -77,7 +79,7 @@ const ClientCreationPage = () => {
               selectedValue={contactId}
               onValueChange={handleContactChange}
               onSearch={fetchContacts}
-              onCreate={handleContactCreate}
+              onCreate={canCreate ? handleContactCreate : undefined}
               error={error.contact}
               required
             />

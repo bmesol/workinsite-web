@@ -222,6 +222,7 @@ const AttendanceEditPage = () => {
                 label={t('Add')}
                 onClick={() => setSplitOpen(true)}
                 isColsTwo
+                required
                 errorMessage={error.attendanceSplit}
               />
             )}

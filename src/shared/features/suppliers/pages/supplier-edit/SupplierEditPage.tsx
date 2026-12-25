@@ -39,7 +39,7 @@ const SupplierEditPage = () => {
   const [isUpiOpen, setIsUpiOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const { t } = useLanguage();
-  const { canEdit } = usePermission();
+  const { canEdit, canCreate } = usePermission();
   const editable = canEdit('Suppliers');
 
   const {
@@ -118,7 +118,7 @@ const SupplierEditPage = () => {
               selectedValue={contactId}
               onValueChange={handleContactChange}
               onSearch={fetchContacts}
-              onCreate={handleContactCreate}
+              onCreate={canCreate ? handleContactCreate : undefined}
               error={error.contact}
               required={true}
               disabled={!editable}
