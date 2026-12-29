@@ -13,11 +13,13 @@ import { SupplierPurchaseStatCards } from '../../components/SupplierPurchaseStat
 import type { StatCardConfig } from '../../components/SupplierPurchaseStatCards/SupplierPurchaseStatCards';
 import { useSupplierPurchaseReport } from './useSupplierPurchaseReport';
 import {
-  exportSuppliersToExcel,
-  exportSuppliersToPDF,
-  exportSupplierSiteMaterialsToExcel,
-  exportSupplierSiteMaterialsToPDF,
+  exportSuppliersFullToExcel,
+  exportSuppliersFullToPDF,
+  exportSupplierSiteMaterialsFullToExcel,
+  exportSupplierSiteMaterialsFullToPDF,
+  runWithConcurrency,
 } from '../../utils/exportSupplierPurchaseReport';
+import { useSupplierPurchaseReportService } from '../../service/SupplierPurchaseReportService';
 import { trackEvent } from '@/shared/utils/analytics';
 import { formatINR } from '@/shared/utils/formatters';
 import { usePermission } from '@/shared/hooks/usePermission';
@@ -45,6 +47,7 @@ function TableSkeleton() {
 export default function SupplierPurchaseReportPage() {
   const navigate = useNavigate();
   const { canView } = usePermission();
+  const exportService = useSupplierPurchaseReportService();
   const {
     allItems,
     loading,
@@ -218,37 +221,73 @@ export default function SupplierPurchaseReportPage() {
   // ── Export handlers ────────────────────────────────────────────────────────
   const handleExportExcel = async () => {
     trackEvent('download_report', { report_type: 'supplier_purchase', format: 'excel', view: currentView });
+    const toastId = toast.loading('Preparing export…');
     try {
-      if (currentView === 'materials' && selectedSupplier) {
-        await exportSupplierSiteMaterialsToExcel(selectedSupplier, selectedSite, appliedDateRange);
+      const { from, to } = appliedDateRange;
+      const siteIdFilter = site.value ? Number(site.value) : undefined;
+
+      if (currentView === 'materials' && selectedSupplier && selectedSite) {
+        const enrichedSites = await exportService.getSupplierSitesForExport(
+          selectedSupplier.supplierId, from, to,
+          (selectedSite.id ?? selectedSite.siteId) || undefined,
+        );
+        await exportSupplierSiteMaterialsFullToExcel(
+          selectedSupplier, enrichedSites[0] ?? selectedSite, appliedDateRange,
+        );
+        toast.success('Excel export ready.', { id: toastId });
         return;
       }
-      if (currentView === 'bills') {
-        toast.info('Individual bill export will be available once the backend provides bill-level data.');
-        return;
-      }
-      await exportSuppliersToExcel(allItems, appliedDateRange);
+
+      const suppliersToExport = currentView === 'bills' && selectedSupplier
+        ? [selectedSupplier]
+        : allItems;
+
+      const tasks = suppliersToExport.map((s): () => Promise<typeof s> => () =>
+        exportService.getSupplierSitesForExport(s.supplierId, from, to, siteIdFilter)
+          .then((sites) => ({ ...s, sites }))
+      );
+      const enriched = await runWithConcurrency(tasks, 5);
+      await exportSuppliersFullToExcel(enriched, appliedDateRange);
+      toast.success('Excel export ready.', { id: toastId });
     } catch (err) {
       console.error('[Export Excel]', err);
-      toast.error('Excel export failed. Please try again.');
+      toast.error('Excel export failed. Please try again.', { id: toastId });
     }
   };
 
   const handleExportPDF = async () => {
     trackEvent('download_report', { report_type: 'supplier_purchase', format: 'pdf', view: currentView });
+    const toastId = toast.loading('Preparing export…');
     try {
-      if (currentView === 'materials' && selectedSupplier) {
-        await exportSupplierSiteMaterialsToPDF(selectedSupplier, selectedSite, appliedDateRange);
+      const { from, to } = appliedDateRange;
+      const siteIdFilter = site.value ? Number(site.value) : undefined;
+
+      if (currentView === 'materials' && selectedSupplier && selectedSite) {
+        const enrichedSites = await exportService.getSupplierSitesForExport(
+          selectedSupplier.supplierId, from, to,
+          (selectedSite.id ?? selectedSite.siteId) || undefined,
+        );
+        await exportSupplierSiteMaterialsFullToPDF(
+          selectedSupplier, enrichedSites[0] ?? selectedSite, appliedDateRange,
+        );
+        toast.success('PDF export ready.', { id: toastId });
         return;
       }
-      if (currentView === 'bills') {
-        toast.info('Individual bill export will be available once the backend provides bill-level data.');
-        return;
-      }
-      await exportSuppliersToPDF(allItems, appliedDateRange);
+
+      const suppliersToExport = currentView === 'bills' && selectedSupplier
+        ? [selectedSupplier]
+        : allItems;
+
+      const tasks = suppliersToExport.map((s): () => Promise<typeof s> => () =>
+        exportService.getSupplierSitesForExport(s.supplierId, from, to, siteIdFilter)
+          .then((sites) => ({ ...s, sites }))
+      );
+      const enriched = await runWithConcurrency(tasks, 5);
+      await exportSuppliersFullToPDF(enriched, appliedDateRange);
+      toast.success('PDF export ready.', { id: toastId });
     } catch (err) {
       console.error('[Export PDF]', err);
-      toast.error('PDF export failed. Please try again.');
+      toast.error('PDF export failed. Please try again.', { id: toastId });
     }
   };
 
@@ -357,7 +396,7 @@ export default function SupplierPurchaseReportPage() {
       )}
 
       {/* ── Main content ── */}
-      <div className="px-4 pb-24 mt-2">
+      <div className="px-4 pb-24 mt-4">
         {loading ? (
           <TableSkeleton />
         ) : !hasData ? (
