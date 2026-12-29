@@ -7,38 +7,44 @@ import type {
   ToggleStatusResponse,
 } from "../DTOs/SuperAdminDashboard";
 
-// Backend rejects yyyy-MM format; it requires a full date — send the first of that month.
-// Swagger incorrectly suggests yyyy-MM is accepted; use yyyy-MM-01 instead.
-const toApiMonth = (month?: string) => (month ? `${month}-01` : undefined);
+type DateFilter = { year?: number; month?: number; fromDate?: string; toDate?: string };
+
 
 const useSuperAdminDashboardService = () => {
   const baseUrl = import.meta.env.VITE_SUPERADMIN_SERVICE_BASE_URL || "";
   const apiHelper = useAPIHelper(baseUrl, true);
 
-  const getOverview = async (params: { month?: string; from?: string; to?: string } = {}) => {
+  const getOverview = async (params: DateFilter = {}) => {
     const { data } = await apiHelper.get<DashboardOverview>(
-      `superadmin/v1/dashboard/overview?${buildQueryParams({ month: toApiMonth(params.month) })}`,
-    );
-    return data;
-  };
-
-  const getCompanies = async (
-    params: { month?: string; search?: string; status?: string; from?: string; to?: string } = {},
-  ) => {
-    // status: "active" | "inactive" — confirm with backend team
-    const { data } = await apiHelper.get<CompanyListResponse>(
-      `superadmin/v1/dashboard/companies?${buildQueryParams({
-        month: toApiMonth(params.month),
-        search: params.search,
-        status: params.status,
+      `superadmin/v1/dashboard/overview?${buildQueryParams({
+        Year: params.year,
+        Month: params.month,
+        FromDate: params.fromDate,
+        ToDate: params.toDate,
       })}`,
     );
     return data;
   };
 
-  const getCompanyDetail = async (tenantId: number, params: { month?: string; from?: string; to?: string } = {}) => {
+  const getCompanies = async (
+    params: DateFilter & { search?: string; status?: string } = {},
+  ) => {
+    const { data } = await apiHelper.get<CompanyListResponse>(
+      `superadmin/v1/dashboard/companies?${buildQueryParams({
+        Search: params.search || undefined,
+        Status: params.status || undefined,
+        Year: params.year,
+        Month: params.month,
+        FromDate: params.fromDate,
+        ToDate: params.toDate,
+      })}`,
+    );
+    return data;
+  };
+
+  const getCompanyDetail = async (tenantId: number) => {
     const { data } = await apiHelper.get<CompanyDetail>(
-      `superadmin/v1/dashboard/companies/${tenantId}?${buildQueryParams({ month: toApiMonth(params.month) })}`,
+      `superadmin/v1/dashboard/companies/${tenantId}`,
     );
     return data;
   };

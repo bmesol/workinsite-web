@@ -60,3 +60,23 @@ export const KPI = {
 export function iconBubbleBg(fg: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(fg) ? `${fg}24` : "rgba(0,0,0,0.14)";
 }
+
+// ── Month options ─────────────────────────────────────────────────────────────
+
+export type MonthOption = { value: string; label: string; year: number; month: number };
+
+/** Current month down to January of the current year, newest first. */
+export function generateMonthOptions(now = new Date()): MonthOption[] {
+  const year = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  const opts: MonthOption[] = [];
+  for (let m = currentMonth; m >= 1; m--) {
+    opts.push({
+      value: `${year}-${String(m).padStart(2, "0")}`,
+      label: new Date(year, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
+      year,
+      month: m,
+    });
+  }
+  return opts;
+}

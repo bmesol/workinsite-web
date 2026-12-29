@@ -21,7 +21,9 @@ import {
 } from "@/shared/components/DashboardIcons/DashboardIcons";
 import { useSuperAdminOverview } from "./useSuperAdminOverview";
 import type { CompanyListItem, NeedsAttentionItem } from "../../DTOs/SuperAdminDashboard";
-import { resolvePaymentStatus, CHART, KPI } from "../../utils/superAdminColors";
+import { resolvePaymentStatus, CHART, KPI, generateMonthOptions } from "../../utils/superAdminColors";
+import { DatePicker } from "@/shared/components/FormFields/DatePicker";
+import { formatStringToDate } from "@/shared/utils/formatters";
 import SuperAdminKpiCard from "../../components/SuperAdminKpiCard";
 
 // ── Utilities ────────────────────────────────────────────────────────────────
@@ -439,7 +441,8 @@ const segBtn = (active: boolean): React.CSSProperties => ({
 const SuperAdminOverviewPage = () => {
   const navigate = useNavigate();
   const {
-    month,
+    filterYear,
+    filterMonth,
     search,
     statusFilter,
     overview,
@@ -450,7 +453,9 @@ const SuperAdminOverviewPage = () => {
     companiesError,
     togglingId,
     confirmTarget,
-    handleMonthChange,
+    handleSetAllTime,
+    handleSelectMonth,
+    handleApplyDateRange,
     handleSearchChange,
     handleStatusChange,
     handleToggle,
@@ -463,12 +468,40 @@ const SuperAdminOverviewPage = () => {
   const [filterMode, setFilterMode] = useState<"alltime" | "month" | "daterange">("alltime");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [dateRangeError, setDateRangeError] = useState("");
 
-  const monthOptions: { value: string; label: string }[] = overview
-    ? [...overview.registrationsChart]
-        .reverse()
-        .map((r) => ({ value: r.month, label: toMonthLabel(r.month) }))
-    : [];
+  const selectedMonthStr =
+    filterYear !== null && filterMonth !== null
+      ? `${filterYear}-${String(filterMonth).padStart(2, "0")}`
+      : "";
+
+  const monthOptions = generateMonthOptions();
+
+  const handleChartMonthClick = (monthStr: string) => {
+    if (!monthStr) {
+      setFilterMode("alltime");
+      handleSetAllTime();
+      return;
+    }
+    const [y, m] = monthStr.split("-").map(Number);
+    setFilterMode("month");
+    handleSelectMonth(y, m);
+  };
+
+  const handleApply = () => {
+    if (!fromDate || !toDate) {
+      setDateRangeError("Please select both dates.");
+      return;
+    }
+    const fromObj = formatStringToDate(fromDate);
+    const toObj = formatStringToDate(toDate);
+    if (!fromObj || !toObj || fromObj > toObj) {
+      setDateRangeError("From must be on or before To.");
+      return;
+    }
+    setDateRangeError("");
+    handleApplyDateRange(fromDate, toDate);
+  };
 
   const goToDetail = (tenantId: number) => navigate(`/super-admin/companies/${tenantId}`);
 
@@ -519,7 +552,11 @@ const SuperAdminOverviewPage = () => {
               Overview
             </h1>
             <p style={{ margin: "2px 0 0", fontSize: 14, color: "#000" }}>
-              {filterMode === "month" && month ? toMonthLabel(month) : filterMode === "daterange" ? "Date range" : "All time"}
+              {filterMode === "month" && filterYear && filterMonth
+                ? toMonthLabel(selectedMonthStr)
+                : filterMode === "daterange" && fromDate && toDate
+                  ? `${fromDate} – ${toDate}`
+                  : "All time"}
             </p>
           </div>
 
@@ -540,7 +577,7 @@ const SuperAdminOverviewPage = () => {
               <button
                 type="button"
                 aria-pressed={filterMode === "alltime"}
-                onClick={() => { setFilterMode("alltime"); handleMonthChange(""); }}
+                onClick={() => { setFilterMode("alltime"); handleSetAllTime(); }}
                 style={segBtn(filterMode === "alltime")}
               >
                 All time
@@ -552,7 +589,10 @@ const SuperAdminOverviewPage = () => {
                   if (filterMode === "month") return;
                   setFilterMode("month");
                   const latest = monthOptions[0]?.value ?? "";
-                  if (latest) handleMonthChange(latest);
+                  if (latest) {
+                    const [y, m] = latest.split("-").map(Number);
+                    handleSelectMonth(y, m);
+                  }
                 }}
                 style={segBtn(filterMode === "month")}
               >
@@ -561,17 +601,20 @@ const SuperAdminOverviewPage = () => {
               <button
                 type="button"
                 aria-pressed={filterMode === "daterange"}
-                onClick={() => { setFilterMode("daterange"); handleMonthChange(""); }}
+                onClick={() => { setFilterMode("daterange"); handleSetAllTime(); }}
                 style={segBtn(filterMode === "daterange")}
               >
                 Date range
               </button>
             </div>
 
-            {filterMode === "month" && month !== "" && (
+            {filterMode === "month" && (
               <select
-                value={month}
-                onChange={(e) => handleMonthChange(e.target.value)}
+                value={selectedMonthStr}
+                onChange={(e) => {
+                  const [y, m] = e.target.value.split("-").map(Number);
+                  handleSelectMonth(y, m);
+                }}
                 style={{
                   height: 48,
                   boxSizing: "border-box",
@@ -595,63 +638,42 @@ const SuperAdminOverviewPage = () => {
 
             {filterMode === "daterange" && (
               <div className="flex flex-wrap w-full sm:w-auto sm:flex-nowrap items-center gap-2">
-                <label className="flex items-center gap-2 flex-1" style={{ minWidth: 0, height: 48 }}>
+                <div className="flex items-center gap-2">
                   <span style={{ fontSize: 12, fontWeight: 600, color: "#111827", whiteSpace: "nowrap" }}>From</span>
-                  <input
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="flex-1"
-                    style={{
-                      height: 48,
-                      minWidth: 80,
-                      boxSizing: "border-box",
-                      padding: "0 8px",
-                      borderRadius: 8,
-                      border: "1px solid #d1d5db",
-                      background: "#fff",
-                      color: "#111827",
-                      fontSize: 13,
-                      fontWeight: 500,
-                    }}
-                  />
-                </label>
-                <label className="flex items-center gap-2 flex-1" style={{ minWidth: 0, height: 48 }}>
+                  <div style={{ minWidth: 148 }}>
+                    <DatePicker
+                      date={fromDate}
+                      onDateChange={setFromDate}
+                      className="h-10"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
                   <span style={{ fontSize: 12, fontWeight: 600, color: "#111827", whiteSpace: "nowrap" }}>To</span>
-                  <input
-                    type="date"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="flex-1"
-                    style={{
-                      height: 48,
-                      minWidth: 80,
-                      boxSizing: "border-box",
-                      padding: "0 8px",
-                      borderRadius: 8,
-                      border: "1px solid #d1d5db",
-                      background: "#fff",
-                      color: "#111827",
-                      fontSize: 13,
-                      fontWeight: 500,
-                    }}
-                  />
-                </label>
+                  <div style={{ minWidth: 148 }}>
+                    <DatePicker
+                      date={toDate}
+                      onDateChange={setToDate}
+                      minDate={fromDate ? (formatStringToDate(fromDate) ?? new Date(2020, 0, 1)) : new Date(2020, 0, 1)}
+                      className="h-10"
+                    />
+                  </div>
+                </div>
                 <button
                   type="button"
-                  disabled
+                  onClick={handleApply}
                   className="w-full sm:w-auto"
                   style={{
-                    height: 48,
+                    height: 40,
                     boxSizing: "border-box",
                     padding: "0 16px",
                     borderRadius: 8,
-                    border: "1px solid #d1d5db",
-                    background: "#e5e7eb",
-                    color: "#9ca3af",
+                    border: 0,
+                    background: "#854d0e",
+                    color: "#fff",
                     fontSize: 13,
                     fontWeight: 600,
-                    cursor: "not-allowed",
+                    cursor: "pointer",
                   }}
                 >
                   Apply
@@ -659,18 +681,11 @@ const SuperAdminOverviewPage = () => {
               </div>
             )}
             </div>
-            {/* Always in DOM — reserves height so the header doesn't jump when switching modes */}
-            <p
-              style={{
-                margin: 0,
-                fontSize: 11,
-                color: "#78350f",
-                whiteSpace: "nowrap",
-                visibility: filterMode === "daterange" ? "visible" : "hidden",
-              }}
-            >
-              Date range filter is not available yet
-            </p>
+            {dateRangeError && (
+              <p style={{ margin: 0, fontSize: 11, color: "#b91c1c", whiteSpace: "nowrap" }}>
+                {dateRangeError}
+              </p>
+            )}
           </div>
         </header>
 
@@ -756,8 +771,8 @@ const SuperAdminOverviewPage = () => {
               ) : overview && overview.registrationsChart.length > 0 ? (
                 <RegistrationsChart
                   data={overview.registrationsChart}
-                  selectedMonth={month}
-                  onMonthClick={handleMonthChange}
+                  selectedMonth={selectedMonthStr}
+                  onMonthClick={handleChartMonthClick}
                 />
               ) : (
                 <EmptyState message="No registration data" hint="" />
@@ -777,8 +792,8 @@ const SuperAdminOverviewPage = () => {
               ) : overview && overview.paymentsChart.length > 0 ? (
                 <PaymentsChart
                   data={overview.paymentsChart}
-                  selectedMonth={month}
-                  onMonthClick={handleMonthChange}
+                  selectedMonth={selectedMonthStr}
+                  onMonthClick={handleChartMonthClick}
                 />
               ) : (
                 <EmptyState message="No payment data" hint="" />
