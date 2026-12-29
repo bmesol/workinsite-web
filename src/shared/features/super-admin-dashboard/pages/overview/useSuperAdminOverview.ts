@@ -7,6 +7,8 @@ import type {
   CompanyListItem,
 } from "../../DTOs/SuperAdminDashboard";
 
+type DateFilter = { year?: number; month?: number; fromDate?: string; toDate?: string };
+
 const useSuperAdminOverview = () => {
   /*
    * useSuperAdminDashboardService() → useAPIHelper() → useLoading() returns
@@ -19,7 +21,8 @@ const useSuperAdminOverview = () => {
   const serviceRef = useRef(service);
   serviceRef.current = service;
 
-  const [month, setMonth] = useState("");
+  const [filterYear, setFilterYear] = useState<number | null>(null);
+  const [filterMonth, setFilterMonth] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
@@ -40,11 +43,10 @@ const useSuperAdminOverview = () => {
   const overviewInitialized = useRef(false);
   const companiesInitialized = useRef(false);
 
-  // Always-current filter values so doToggle never reads stale state.
-  const monthRef = useRef(month);
+  // Always-current filter values so doToggle/debounce never reads stale state.
+  const filterRef = useRef<DateFilter>({});
   const searchRef = useRef(search);
   const statusFilterRef = useRef(statusFilter);
-  monthRef.current = month;
   searchRef.current = search;
   statusFilterRef.current = statusFilter;
 
@@ -59,20 +61,22 @@ const useSuperAdminOverview = () => {
   }, []);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fetchOverview = useCallback(async (m: string) => {
+  const fetchOverview = useCallback(async (params: DateFilter) => {
     // Show skeleton only on the very first load; keep existing data visible
-    // while refetching (e.g. after a month change or toggle).
+    // while refetching (e.g. after a filter change or toggle).
     if (!overviewInitialized.current) setOverviewLoading(true);
     setOverviewError(null);
     try {
-      const data = await serviceRef.current.getOverview({ month: m || undefined });
+      const data = await serviceRef.current.getOverview(params);
       if (isMounted.current) {
         setOverview(data);
         overviewInitialized.current = true;
       }
-    } catch {
-      if (isMounted.current)
-        setOverviewError("Failed to load overview. Please try again.");
+    } catch (err: unknown) {
+      if (isMounted.current) {
+        const msg = (err as { response?: { data?: { message?: string }[] } })?.response?.data?.[0]?.message;
+        setOverviewError(msg || "Failed to load overview. Please try again.");
+      }
     } finally {
       if (isMounted.current) setOverviewLoading(false);
     }
@@ -81,22 +85,20 @@ const useSuperAdminOverview = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fetchCompanies = useCallback(async (m: string, s: string, st: string) => {
+  const fetchCompanies = useCallback(async (params: DateFilter & { search?: string; status?: string }) => {
     if (!companiesInitialized.current) setCompaniesLoading(true);
     setCompaniesError(null);
     try {
-      const data = await serviceRef.current.getCompanies({
-        month: m || undefined,
-        search: s || undefined,
-        status: st || undefined,
-      });
+      const data = await serviceRef.current.getCompanies(params);
       if (isMounted.current) {
         setCompanies(data);
         companiesInitialized.current = true;
       }
-    } catch {
-      if (isMounted.current)
-        setCompaniesError("Failed to load companies. Please try again.");
+    } catch (err: unknown) {
+      if (isMounted.current) {
+        const msg = (err as { response?: { data?: { message?: string }[] } })?.response?.data?.[0]?.message;
+        setCompaniesError(msg || "Failed to load companies. Please try again.");
+      }
     } finally {
       if (isMounted.current) setCompaniesLoading(false);
     }
@@ -104,25 +106,40 @@ const useSuperAdminOverview = () => {
 
   // Both callbacks are stable ([] deps), so this effect fires exactly once.
   useEffect(() => {
-    fetchOverview("");
-    fetchCompanies("", "", "");
+    fetchOverview({});
+    fetchCompanies({});
   }, [fetchOverview, fetchCompanies]);
 
-  const handleMonthChange = useCallback(
-    (m: string) => {
-      setMonth(m);
-      fetchOverview(m);
-      fetchCompanies(m, searchRef.current, statusFilterRef.current);
-    },
-    [fetchOverview, fetchCompanies],
-  );
+  const handleSetAllTime = useCallback(() => {
+    setFilterYear(null);
+    setFilterMonth(null);
+    filterRef.current = {};
+    fetchOverview({});
+    fetchCompanies({ search: searchRef.current || undefined, status: statusFilterRef.current || undefined });
+  }, [fetchOverview, fetchCompanies]);
+
+  const handleSelectMonth = useCallback((year: number, month: number) => {
+    setFilterYear(year);
+    setFilterMonth(month);
+    filterRef.current = { year, month };
+    fetchOverview({ year, month });
+    fetchCompanies({ year, month, search: searchRef.current || undefined, status: statusFilterRef.current || undefined });
+  }, [fetchOverview, fetchCompanies]);
+
+  const handleApplyDateRange = useCallback((fromDate: string, toDate: string) => {
+    setFilterYear(null);
+    setFilterMonth(null);
+    filterRef.current = { fromDate, toDate };
+    fetchOverview({ fromDate, toDate });
+    fetchCompanies({ fromDate, toDate, search: searchRef.current || undefined, status: statusFilterRef.current || undefined });
+  }, [fetchOverview, fetchCompanies]);
 
   const handleSearchChange = useCallback(
     (s: string) => {
       setSearch(s);
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
       searchDebounceRef.current = setTimeout(() => {
-        fetchCompanies(monthRef.current, s, statusFilterRef.current);
+        fetchCompanies({ ...filterRef.current, search: s || undefined, status: statusFilterRef.current || undefined });
       }, 350);
     },
     [fetchCompanies],
@@ -131,7 +148,7 @@ const useSuperAdminOverview = () => {
   const handleStatusChange = useCallback(
     (st: string) => {
       setStatusFilter(st);
-      fetchCompanies(monthRef.current, searchRef.current, st);
+      fetchCompanies({ ...filterRef.current, search: searchRef.current || undefined, status: st || undefined });
     },
     [fetchCompanies],
   );
@@ -142,8 +159,8 @@ const useSuperAdminOverview = () => {
       try {
         await serviceRef.current.toggleCompanyStatus(tenantId, isActive);
         await Promise.all([
-          fetchOverview(monthRef.current),
-          fetchCompanies(monthRef.current, searchRef.current, statusFilterRef.current),
+          fetchOverview(filterRef.current),
+          fetchCompanies({ ...filterRef.current, search: searchRef.current || undefined, status: statusFilterRef.current || undefined }),
         ]);
       } catch (err: unknown) {
         const msg = (
@@ -180,7 +197,8 @@ const useSuperAdminOverview = () => {
   }, []);
 
   return {
-    month,
+    filterYear,
+    filterMonth,
     search,
     statusFilter,
     overview,
@@ -191,14 +209,16 @@ const useSuperAdminOverview = () => {
     companiesError,
     togglingId,
     confirmTarget,
-    handleMonthChange,
+    handleSetAllTime,
+    handleSelectMonth,
+    handleApplyDateRange,
     handleSearchChange,
     handleStatusChange,
     handleToggle,
     handleConfirmInactive,
     handleCancelConfirm,
-    retryOverview: () => fetchOverview(monthRef.current),
-    retryCompanies: () => fetchCompanies(monthRef.current, searchRef.current, statusFilterRef.current),
+    retryOverview: () => fetchOverview(filterRef.current),
+    retryCompanies: () => fetchCompanies({ ...filterRef.current, search: searchRef.current || undefined, status: statusFilterRef.current || undefined }),
   };
 };
 
