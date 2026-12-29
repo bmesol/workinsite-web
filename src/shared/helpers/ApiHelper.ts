@@ -468,11 +468,22 @@ const useAPIHelper = (
       api.delete<T>(url, config),
     );
 
+  const patch = <T = unknown>(
+    url: string,
+    data?: unknown,
+    config?: AxiosRequestConfig,
+    showLoader: boolean = true,
+  ) =>
+    withLoader(showLoader, () =>
+      api.patch<T>(url, data, config),
+    );
+
   return {
     get,
     post,
     put,
     delete: deleteRequest,
+    patch,
   };
 };
 
