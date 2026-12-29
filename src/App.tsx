@@ -55,6 +55,9 @@ import { UrlPages } from "@/shared/utils/UrlPages";
 import { NotFoundPage } from "./NotFoundPage";
 import SupervisorDashboard from "@/shared/features/dashboard/supervisor-dashboard/SupervisorDashboardPage";
 import EngineerDashboard from "@/shared/features/dashboard/Engineering-dashboard/EngineeringDasboardPage";
+import { SuperAdminRoute } from "@/shared/components/routehandlers/SuperAdminRoute";
+import SuperAdminOverviewPage from "@/shared/features/super-admin-dashboard/pages/overview/SuperAdminOverviewPage";
+import SuperAdminCompanyDetailPage from "@/shared/features/super-admin-dashboard/pages/company-detail/SuperAdminCompanyDetailPage";
 
 const App = () => {
   usePageTracking();
@@ -102,6 +105,14 @@ const App = () => {
             );
           },
         )}
+
+        <Route element={<SuperAdminRoute />}>
+          <Route path="/super-admin" element={<SuperAdminOverviewPage />} />
+          <Route
+            path="/super-admin/companies/:tenantId"
+            element={<SuperAdminCompanyDetailPage />}
+          />
+        </Route>
       </Route>
 
       <Route

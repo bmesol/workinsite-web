@@ -1,17 +1,15 @@
 // ─── Dashboard Icons ──────────────────────────────────────────────────────────
 // All SVG icons used across the Engineer Dashboard components.
 
+import { User } from 'lucide-react';
+
 export const BuildingIcon = () => (
   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M3 21h18M3 7l9-4 9 4M4 21V7m16 14V7M9 21v-4a1 1 0 011-1h4a1 1 0 011 1v4" />
   </svg>
 );
 
-export const WorkersIcon = () => (
-  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M17 20H7m10 0a3 3 0 003-3v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1a3 3 0 003 3m10 0H7M12 7a4 4 0 100-8 4 4 0 000 8z" />
-  </svg>
-);
+export const WorkersIcon = () => <User size={20} />;
 
 export const WalletIcon = () => (
   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -64,5 +62,18 @@ export const ExternalLinkIcon = () => (
 export const CheckIcon = () => (
   <svg className="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+  </svg>
+);
+
+export const RupeeIcon = () => (
+  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M7 5h11M7 9h11M7 5c8 0 8 8 0 8l8 7" />
+  </svg>
+);
+
+export const AlertInfoIcon = () => (
+  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v6M12 17h.01" />
   </svg>
 );

@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   ClipboardList,
   Home,
-  Droplet
+  Droplet,
+  LayoutDashboard,
 } from "lucide-react";
 import { ADMIN_USERS, ALL_USERS, SUPERVISOR_ONLY } from "@/shared/helpers/RouteHelper";
 import { useLanguage } from '@/shared/hooks/useLanguageContext';
@@ -35,6 +36,12 @@ export type MenuItem = {
 };
 
 const MenuItems: Record<string, MenuItem> = {
+
+  "/super-admin": {
+    label: "Super Admin Dashboard",
+    icon: LayoutDashboard,
+    allowedUserRoles: [ROLE_IDS.SUPER_ADMIN],
+  },
 
   "/dashboard": {
     label: "Home",
