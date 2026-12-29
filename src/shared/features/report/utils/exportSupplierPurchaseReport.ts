@@ -510,3 +510,477 @@ export async function exportSupplierSiteMaterialsToPDF(
 
   doc.save(`${fileName}.pdf`);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONCURRENCY HELPER
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function runWithConcurrency<T>(
+  tasks: (() => Promise<T>)[],
+  limit: number,
+): Promise<T[]> {
+  const results: T[] = new Array(tasks.length);
+  let nextIdx = 0;
+  async function worker(): Promise<void> {
+    while (nextIdx < tasks.length) {
+      const i = nextIdx++;
+      results[i] = await tasks[i]();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+  return results;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SHARED GRAND-ROW HELPER
+// ─────────────────────────────────────────────────────────────────────────────
+
+function addGrandRow(
+  sheet: ExcelJS.Worksheet,
+  cols: number,
+  labelCol: number,
+  label: string,
+  amtCol: number,
+  amount: number,
+): void {
+  const values = new Array<string | number>(cols).fill('');
+  values[labelCol - 1] = label;
+  values[amtCol - 1] = amount;
+  const row = sheet.addRow(values);
+  row.height = 20;
+  row.eachCell({ includeEmpty: true }, (cell, col) => {
+    cell.font = { bold: true };
+    cell.border = THIN_BORDER;
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+    if (col === amtCol) cell.numFmt = '₹#,##0.00';
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FULL DETAIL EXCEL EXPORT (Suppliers / Bills view) — 3 sheets
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function exportSuppliersFullToExcel(
+  items: SupplierPurchaseReportItem[],
+  dateRange?: DateRange,
+  fileName = 'Supplier_Purchase_Report_Full',
+): Promise<void> {
+  const workbook = new ExcelJS.Workbook();
+  const generatedAt = new Date().toLocaleString('en-IN', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+
+  // ── Sheet 1: Summary ──────────────────────────────────────────────────────
+  const summarySheet = workbook.addWorksheet('Summary');
+  summarySheet.columns = [
+    { width: 8 }, { width: 32 }, { width: 12 }, { width: 12 }, { width: 20 },
+  ];
+  const sumHdr = addReportHeader(summarySheet, 'Supplier-wise Purchase Report', 5, generatedAt, dateRange);
+  styleHeaderRow(summarySheet.addRow(['S.No', 'Supplier', 'Bills', 'Sites', 'Total Amount']));
+  summarySheet.views = [{ state: 'frozen', xSplit: 0, ySplit: sumHdr }];
+  items.forEach((s, i) => {
+    const row = summarySheet.addRow([i + 1, s.supplierName, s.billsCount, s.sitesCount, Number(s.totalAmount)]);
+    styleDataRow(row);
+    row.getCell(5).numFmt = '₹#,##0.00';
+  });
+  addGrandRow(
+    summarySheet, 5, 2, 'Grand Total (Bill Totals)', 5,
+    items.reduce((sum, s) => sum + Number(s.totalAmount), 0),
+  );
+
+  // ── Sheet 2: Bill Details ─────────────────────────────────────────────────
+  const billSheet = workbook.addWorksheet('Bill Details');
+  billSheet.columns = [
+    { width: 8 }, { width: 28 }, { width: 24 }, { width: 18 }, { width: 14 },
+    { width: 20 }, { width: 16 }, { width: 14 }, { width: 20 },
+  ];
+  billSheet.getColumn(6).numFmt = '@';
+  const billHdr = addReportHeader(billSheet, 'Supplier-wise Purchase – Bill Details', 9, generatedAt, dateRange);
+  styleHeaderRow(billSheet.addRow([
+    'S.No', 'Supplier', 'Site', 'Bill No', 'Date', 'GSTIN', 'Add. Charges', 'Discount', 'Bill Total',
+  ]));
+  billSheet.views = [{ state: 'frozen', xSplit: 0, ySplit: billHdr }];
+  let billIdx = 0;
+  let billGrandTotal = 0;
+  for (const supplier of items) {
+    for (const site of supplier.sites) {
+      const siteName = resolveSiteName(site);
+      for (const purchase of site.purchases ?? []) {
+        billIdx++;
+        const billNo = String(purchase.billNumber ?? '—');
+        const row = billSheet.addRow([
+          billIdx,
+          supplier.supplierName,
+          siteName,
+          billNo,
+          purchase.date ?? '—',
+          purchase.gst ?? '—',
+          Number(purchase.additionalCharges ?? 0),
+          Number(purchase.discount ?? 0),
+          Number(purchase.totalAmount ?? 0),
+        ]);
+        styleDataRow(row);
+        row.getCell(4).value = { formula: `"${billNo.replace(/"/g, '""')}"`, result: billNo };
+        row.getCell(7).numFmt = '₹#,##0.00';
+        row.getCell(8).numFmt = '₹#,##0.00';
+        row.getCell(9).numFmt = '₹#,##0.00';
+        billGrandTotal += Number(purchase.totalAmount ?? 0);
+      }
+    }
+  }
+  addGrandRow(billSheet, 9, 8, 'Grand Total (Bill Totals)', 9, billGrandTotal);
+
+  // ── Sheet 3: Item Details (includes HSN Code) ─────────────────────────────
+  const itemSheet = workbook.addWorksheet('Item Details');
+  itemSheet.columns = [
+    { width: 8 }, { width: 28 }, { width: 24 }, { width: 18 }, { width: 14 },
+    { width: 32 }, { width: 16 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 20 },
+  ];
+  const itemHdr = addReportHeader(itemSheet, 'Supplier-wise Purchase – Item Details', 11, generatedAt, dateRange);
+  styleHeaderRow(itemSheet.addRow([
+    'S.No', 'Supplier', 'Site', 'Bill No', 'Date', 'Material', 'HSN Code', 'Unit', 'Qty', 'Rate', 'Amount',
+  ]));
+  itemSheet.views = [{ state: 'frozen', xSplit: 0, ySplit: itemHdr }];
+  let itemIdx = 0;
+  let itemGrandTotal = 0;
+  for (const supplier of items) {
+    for (const site of supplier.sites) {
+      const siteName = resolveSiteName(site);
+      for (const purchase of site.purchases ?? []) {
+        const billNo = String(purchase.billNumber ?? '—');
+        for (const pm of purchase.materials ?? []) {
+          itemIdx++;
+          const row = itemSheet.addRow([
+            itemIdx,
+            supplier.supplierName,
+            siteName,
+            billNo,
+            purchase.date ?? '—',
+            pm.material?.name ?? '—',
+            pm.material?.hsnCode ?? '—',
+            pm.material?.unit?.name ?? '—',
+            Number(pm.receivedQuantity ?? 0),
+            Number(pm.rate ?? 0),
+            Number(pm.materialAmount ?? 0),
+          ]);
+          styleDataRow(row);
+          row.getCell(4).value = { formula: `"${billNo.replace(/"/g, '""')}"`, result: billNo };
+          row.getCell(10).numFmt = '₹#,##0.00';
+          row.getCell(11).numFmt = '₹#,##0.00';
+          itemGrandTotal += Number(pm.materialAmount ?? 0);
+        }
+      }
+    }
+  }
+  addGrandRow(itemSheet, 11, 10, 'Items Subtotal', 11, itemGrandTotal);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  triggerDownload(buffer, `${fileName}.xlsx`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FULL DETAIL PDF EXPORT (Suppliers / Bills view)
+// Summary page + per-supplier Bills & Items sections
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function exportSuppliersFullToPDF(
+  items: SupplierPurchaseReportItem[],
+  dateRange?: DateRange,
+  fileName = 'Supplier_Purchase_Report_Full',
+): Promise<void> {
+  const { doc, fontName, money, margin, drawPageNumber, curY: startY } = await setupPDF(
+    'Supplier-wise Purchase Report', dateRange,
+  );
+
+  // ── Summary table ─────────────────────────────────────────────────────────
+  const grandTotal = items.reduce((sum, s) => sum + Number(s.totalAmount), 0);
+  const totalBills = items.reduce((sum, s) => sum + s.billsCount, 0);
+
+  autoTable(doc, {
+    startY: startY,
+    head: [['S.No', 'Supplier', 'Bills', 'Sites', 'Total Amount']],
+    body: [
+      ...items.map((s, i) => [i + 1, s.supplierName, s.billsCount, s.sitesCount, money(s.totalAmount)]),
+      ['', 'Grand Total (Bill Totals)', totalBills, '', money(grandTotal)],
+    ],
+    margin: { left: margin, right: margin },
+    styles: { font: fontName, ...TABLE_STYLES },
+    headStyles: HEAD_STYLES,
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 14 },
+      1: { halign: 'left', cellWidth: 'auto' },
+      2: { halign: 'right', cellWidth: 20 },
+      3: { halign: 'right', cellWidth: 20 },
+      4: { halign: 'right', cellWidth: 40 },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.row.index === items.length) {
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fillColor = [226, 232, 240];
+      }
+    },
+    didDrawPage: drawPageNumber,
+  });
+
+  // ── Per-supplier detail pages ─────────────────────────────────────────────
+  for (const supplier of items) {
+    doc.addPage();
+    drawPageNumber();
+
+    let curY = 20;
+    doc.setFont(fontName, 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(15, 23, 42);
+    doc.text(supplier.supplierName, margin, curY);
+    curY += 8;
+
+    // ── Items first (no Bill No, no HSN Code in PDF) ──────────────────────
+    const itemRows: (string | number)[][] = [];
+    for (const site of supplier.sites) {
+      const siteName = resolveSiteName(site);
+      for (const purchase of site.purchases ?? []) {
+        for (const pm of purchase.materials ?? []) {
+          itemRows.push([
+            siteName,
+            pm.material?.name ?? '—',
+            pm.material?.unit?.name ?? '—',
+            Number(pm.receivedQuantity ?? 0).toLocaleString('en-IN'),
+            money(pm.rate ?? 0),
+            money(pm.materialAmount ?? 0),
+          ]);
+        }
+      }
+    }
+    const itemSubtotal = supplier.sites.reduce(
+      (sum, site) => sum + (site.purchases ?? []).reduce(
+        (s2, p) => s2 + (p.materials ?? []).reduce((s3, m) => s3 + Number(m.materialAmount ?? 0), 0),
+        0,
+      ),
+      0,
+    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const itemFooter: any[] = [
+      { content: 'Items Subtotal', colSpan: 5, styles: { halign: 'right' } },
+      money(itemSubtotal),
+    ];
+
+    doc.setFont(fontName, 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(37, 99, 235);
+    doc.text('Items', margin, curY);
+
+    autoTable(doc, {
+      startY: curY + 5,
+      head: [['Site', 'Material', 'Unit', 'Qty', 'Rate', 'Amount']],
+      body: [...itemRows, itemFooter],
+      margin: { left: margin, right: margin },
+      styles: { font: fontName, ...TABLE_STYLES },
+      headStyles: HEAD_STYLES,
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { halign: 'left', cellWidth: 48 },
+        1: { halign: 'left', cellWidth: 'auto' },
+        2: { halign: 'left', cellWidth: 16 },
+        3: { halign: 'right', cellWidth: 20 },
+        4: { halign: 'right', cellWidth: 28 },
+        5: { halign: 'right', cellWidth: 36 },
+      },
+      didParseCell: (data) => {
+        if (data.section === 'body' && data.row.index === itemRows.length) {
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = [226, 232, 240];
+        }
+      },
+      didDrawPage: drawPageNumber,
+    });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    curY = ((doc as any).lastAutoTable?.finalY ?? curY + 20) + 8;
+
+    // Guard: start new page if Bills section title would overflow
+    if (curY > 170) {
+      doc.addPage();
+      drawPageNumber();
+      curY = 20;
+    }
+
+    // ── Bills below ───────────────────────────────────────────────────────
+    const billRows: (string | number)[][] = [];
+    for (const site of supplier.sites) {
+      const siteName = resolveSiteName(site);
+      for (const purchase of site.purchases ?? []) {
+        billRows.push([
+          siteName,
+          String(purchase.billNumber ?? '—'),
+          purchase.date ?? '—',
+          purchase.gst ?? '—',
+          money(purchase.additionalCharges ?? 0),
+          money(purchase.discount ?? 0),
+          money(purchase.totalAmount ?? 0),
+        ]);
+      }
+    }
+    const billSubtotal = supplier.sites.reduce(
+      (sum, site) => sum + (site.purchases ?? []).reduce((s2, p) => s2 + Number(p.totalAmount ?? 0), 0),
+      0,
+    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const billFooter: any[] = [
+      { content: 'Bill Subtotal', colSpan: 6, styles: { halign: 'right' } },
+      money(billSubtotal),
+    ];
+
+    doc.setFont(fontName, 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(37, 99, 235);
+    doc.text('Bills', margin, curY);
+
+    autoTable(doc, {
+      startY: curY + 5,
+      head: [['Site', 'Bill No', 'Date', 'GSTIN', 'Add. Charges', 'Discount', 'Bill Total']],
+      body: [...billRows, billFooter],
+      margin: { left: margin, right: margin },
+      styles: { font: fontName, ...TABLE_STYLES },
+      headStyles: HEAD_STYLES,
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { halign: 'left', cellWidth: 'auto' },
+        1: { halign: 'left', cellWidth: 28 },
+        2: { halign: 'left', cellWidth: 24 },
+        3: { halign: 'left', cellWidth: 44 },
+        4: { halign: 'right', cellWidth: 28 },
+        5: { halign: 'right', cellWidth: 28 },
+        6: { halign: 'right', cellWidth: 36 },
+      },
+      didParseCell: (data) => {
+        if (data.section === 'body' && data.row.index === billRows.length) {
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = [226, 232, 240];
+        }
+      },
+      didDrawPage: drawPageNumber,
+    });
+  }
+
+  doc.save(`${fileName}.pdf`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FULL DETAIL EXPORTS — Materials view (one supplier + one site)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function exportSupplierSiteMaterialsFullToExcel(
+  supplier: SupplierPurchaseReportItem,
+  enrichedSite: SupplierSiteInfo,
+  dateRange?: DateRange,
+): Promise<void> {
+  const siteName = resolveSiteName(enrichedSite);
+  const workbook = new ExcelJS.Workbook();
+  const generatedAt = new Date().toLocaleString('en-IN', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+  const fileName = `${supplier.supplierName.replace(/\s+/g, '_')}_${siteName.replace(/\s+/g, '_')}_Details`;
+
+  const sheet = workbook.addWorksheet('Item Details');
+  sheet.columns = [
+    { width: 8 }, { width: 18 }, { width: 14 }, { width: 32 },
+    { width: 16 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 20 },
+  ];
+  const hdrRowNum = addReportHeader(
+    sheet, `${supplier.supplierName} – ${siteName} – Items`, 9, generatedAt, dateRange,
+  );
+  styleHeaderRow(sheet.addRow(['S.No', 'Bill No', 'Date', 'Material', 'HSN Code', 'Unit', 'Qty', 'Rate', 'Amount']));
+  sheet.views = [{ state: 'frozen', xSplit: 0, ySplit: hdrRowNum }];
+
+  let idx = 0;
+  let grandTotal = 0;
+  for (const purchase of enrichedSite.purchases ?? []) {
+    const billNo = String(purchase.billNumber ?? '—');
+    for (const pm of purchase.materials ?? []) {
+      idx++;
+      const row = sheet.addRow([
+        idx,
+        billNo,
+        purchase.date ?? '—',
+        pm.material?.name ?? '—',
+        pm.material?.hsnCode ?? '—',
+        pm.material?.unit?.name ?? '—',
+        Number(pm.receivedQuantity ?? 0),
+        Number(pm.rate ?? 0),
+        Number(pm.materialAmount ?? 0),
+      ]);
+      styleDataRow(row);
+      row.getCell(2).value = { formula: `"${billNo.replace(/"/g, '""')}"`, result: billNo };
+      row.getCell(8).numFmt = '₹#,##0.00';
+      row.getCell(9).numFmt = '₹#,##0.00';
+      grandTotal += Number(pm.materialAmount ?? 0);
+    }
+  }
+  addGrandRow(sheet, 9, 8, 'Items Subtotal', 9, grandTotal);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  triggerDownload(buffer, `${fileName}.xlsx`);
+}
+
+export async function exportSupplierSiteMaterialsFullToPDF(
+  supplier: SupplierPurchaseReportItem,
+  enrichedSite: SupplierSiteInfo,
+  dateRange?: DateRange,
+): Promise<void> {
+  const siteName = resolveSiteName(enrichedSite);
+  const fileName = `${supplier.supplierName.replace(/\s+/g, '_')}_${siteName.replace(/\s+/g, '_')}_Details`;
+  const title = `${supplier.supplierName} – ${siteName} – Items`;
+  const { doc, fontName, money, margin, drawPageNumber, curY } = await setupPDF(title, dateRange);
+
+  const rows: (string | number)[][] = [];
+  for (const purchase of enrichedSite.purchases ?? []) {
+    const billNo = String(purchase.billNumber ?? '—');
+    for (const pm of purchase.materials ?? []) {
+      rows.push([
+        rows.length + 1,
+        billNo,
+        pm.material?.name ?? '—',
+        pm.material?.unit?.name ?? '—',
+        Number(pm.receivedQuantity ?? 0).toLocaleString('en-IN'),
+        money(pm.rate ?? 0),
+        money(pm.materialAmount ?? 0),
+      ]);
+    }
+  }
+  const grandTotal = (enrichedSite.purchases ?? []).reduce(
+    (sum, p) => sum + (p.materials ?? []).reduce((s2, m) => s2 + Number(m.materialAmount ?? 0), 0),
+    0,
+  );
+  rows.push(['', '', '', '', '', 'Items Subtotal', money(grandTotal)]);
+
+  autoTable(doc, {
+    startY: curY,
+    head: [['S.No', 'Bill No', 'Material', 'Unit', 'Qty', 'Rate', 'Amount']],
+    body: rows,
+    margin: { left: margin, right: margin },
+    styles: { font: fontName, ...TABLE_STYLES },
+    headStyles: HEAD_STYLES,
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 12 },
+      1: { halign: 'left', cellWidth: 28 },
+      2: { halign: 'left', cellWidth: 'auto' },
+      3: { halign: 'left', cellWidth: 16 },
+      4: { halign: 'right', cellWidth: 20 },
+      5: { halign: 'right', cellWidth: 28 },
+      6: { halign: 'right', cellWidth: 36 },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.row.index === rows.length - 1) {
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fillColor = [226, 232, 240];
+      }
+    },
+    didDrawPage: drawPageNumber,
+  });
+
+  doc.save(`${fileName}.pdf`);
+}

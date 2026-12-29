@@ -4,6 +4,7 @@ import type {
   SupplierPurchaseReportParams,
   SupplierPurchaseReportResponse,
   SupplierBillMaterialRow,
+  SupplierSiteInfo,
 } from '../DTOs/SupplierPurchaseReportProps';
 
 const useSupplierPurchaseReportService = () => {
@@ -75,7 +76,24 @@ const useSupplierPurchaseReportService = () => {
     return rows;
   };
 
-  return { getSupplierPurchaseReport, getSupplierBillDetail };
+  const getSupplierSitesForExport = async (
+    supplierId: number,
+    fromDate: string,
+    toDate: string,
+    siteId?: number,
+  ): Promise<SupplierSiteInfo[]> => {
+    const { data } = await apiHelper.get<SupplierPurchaseReportResponse>(
+      `purchase-reports/suppliers?${buildQueryParams({
+        SupplierId: supplierId,
+        SiteId: siteId || undefined,
+        FromDate: fromDate,
+        ToDate: toDate,
+      })}`,
+    );
+    return data?.items?.[0]?.sites ?? [];
+  };
+
+  return { getSupplierPurchaseReport, getSupplierBillDetail, getSupplierSitesForExport };
 };
 
 export { useSupplierPurchaseReportService };

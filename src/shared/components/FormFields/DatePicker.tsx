@@ -47,8 +47,9 @@ type DateFieldProps = {
 };
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-// Year list height (≈ a 5-row month) — calendar grid itself sizes to its content
-const YEAR_LIST_HEIGHT = 'h-[196px]';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// Shared fixed height keeps year list and month grid the same size (no layout shift).
+const PANEL_HEIGHT = 'h-[196px]';
 
 const DatePicker = ({
   date,
@@ -63,7 +64,7 @@ const DatePicker = ({
   className,
 }: DateFieldProps) => {
   const [open, setOpen] = useState(false);
-  const [showYearPicker, setShowYearPicker] = useState(false);
+  const [view, setView] = useState<'day' | 'year' | 'month'>('day');
 
   const toDateObject = (dateStr: string): Date | undefined => {
     if (!dateStr) return undefined;
@@ -88,15 +89,23 @@ const DatePicker = ({
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // On open: seed draft + view from the committed value, reset to grid view.
+  // On open: seed draft + view from the committed value, reset to day view.
+  // When empty, preselect today if it falls within min/max (no onChange fired until OK).
   useEffect(() => {
     if (open) {
       const parsed = date ? formatStringToDate(date) : null;
-      setDraftDate(parsed || undefined);
-      setViewMonth(parsed || new Date());
-      setShowYearPicker(false);
+      if (parsed) {
+        setDraftDate(parsed);
+        setViewMonth(parsed);
+      } else {
+        const today = new Date();
+        const inRange = today >= startOfDay(minDate) && today <= endOfDay(maxDate);
+        setDraftDate(inRange ? today : undefined);
+        setViewMonth(today);
+      }
+      setView('day');
     }
-  }, [open, date]);
+  }, [open, date]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Year list bounds.
   const minYear = minDate.getFullYear();
@@ -114,7 +123,7 @@ const DatePicker = ({
   // Uses scrollTop on the list itself (not scrollIntoView) so it works reliably
   // inside the popover animation.
   useEffect(() => {
-    if (!showYearPicker) return;
+    if (view !== 'year') return;
     const raf = requestAnimationFrame(() => {
       const list = yearListRef.current;
       const el = selectedYearRef.current;
@@ -123,7 +132,7 @@ const DatePicker = ({
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [showYearPicker]);
+  }, [view]);
 
   const clampDate = (d: Date): Date =>
     d < minDate ? minDate : d > maxDate ? maxDate : d;
@@ -139,6 +148,14 @@ const DatePicker = ({
   const isDayDisabled = (d: Date) =>
     d < startOfDay(minDate) || d > endOfDay(maxDate);
 
+  // A month is disabled only when the entire month falls outside min/max.
+  const isMonthDisabled = (monthIndex: number): boolean => {
+    const year = viewMonth.getFullYear();
+    const ms = startOfMonth(new Date(year, monthIndex, 1));
+    const me = endOfMonth(new Date(year, monthIndex, 1));
+    return me < startOfDay(minDate) || ms > endOfDay(maxDate);
+  };
+
   const handleYearSelect = (year: number) => {
     if (draftDate) {
       const moved = clampDate(setYear(draftDate, year));
@@ -147,7 +164,27 @@ const DatePicker = ({
     } else {
       setViewMonth(clampMonth(new Date(year, viewMonth.getMonth(), 1)));
     }
-    setShowYearPicker(false);
+    setView('month');
+  };
+
+  const handleMonthSelect = (monthIndex: number) => {
+    const newViewMonth = clampMonth(new Date(viewMonth.getFullYear(), monthIndex, 1));
+    setViewMonth(newViewMonth);
+    if (draftDate) {
+      // Keep the same day number, clamped to the new month's last day and min/max.
+      const lastDay = endOfMonth(newViewMonth).getDate();
+      const day = Math.min(draftDate.getDate(), lastDay);
+      setDraftDate(clampDate(new Date(newViewMonth.getFullYear(), newViewMonth.getMonth(), day)));
+    }
+    setView('day');
+  };
+
+  // Header button: day → year → month → day
+  // In year or month view clicking goes back one step toward day.
+  const handleHeaderClick = () => {
+    if (view === 'day') setView('year');
+    else if (view === 'month') setView('year');
+    else setView('day'); // year → dismiss back to day
   };
 
   const handleDayClick = (d: Date) => {
@@ -204,7 +241,7 @@ const DatePicker = ({
             ? undefined
             : (o) => {
                 setOpen(o);
-                if (!o) setShowYearPicker(false);
+                if (!o) setView('day');
               }
         }
       >
@@ -250,27 +287,35 @@ const DatePicker = ({
               </div>
             </div>
 
-            {/* Month nav: arrows on the edges, month/year toggle centred */}
+            {/* Month nav: arrows are hidden in year/month view */}
             <div className="flex shrink-0 items-center justify-between bg-white px-2.5 py-1.5 dark:bg-background">
               <button
                 type="button"
                 onClick={() => goToMonth(-1)}
                 disabled={atMinMonth}
                 aria-label="Previous month"
-                className={cn(navBtn, showYearPicker && 'invisible')}
+                className={cn(navBtn, view !== 'day' && 'invisible')}
               >
                 <ChevronLeftIcon className="h-3.5 w-3.5" />
               </button>
 
               <button
                 type="button"
-                onClick={() => setShowYearPicker((v) => !v)}
-                aria-label="Toggle year selection"
+                onClick={handleHeaderClick}
+                aria-label={
+                  view === 'day'
+                    ? 'Select year and month'
+                    : view === 'month'
+                      ? 'Back to year selection'
+                      : 'Back to calendar'
+                }
                 className="flex items-center gap-1.5 rounded-md px-2 py-0.5 !text-[length:var(--font-xs)] font-medium hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 style={{ color: 'var(--foreground)' }}
               >
-                {format(viewMonth, 'MMMM yyyy')}
-                {showYearPicker ? (
+                {view === 'month'
+                  ? format(viewMonth, 'yyyy')
+                  : format(viewMonth, 'MMMM yyyy')}
+                {view !== 'day' ? (
                   <ChevronUpIcon className="h-3 w-3" />
                 ) : (
                   <ChevronDownIcon className="h-3 w-3" />
@@ -282,17 +327,17 @@ const DatePicker = ({
                 onClick={() => goToMonth(1)}
                 disabled={atMaxMonth}
                 aria-label="Next month"
-                className={cn(navBtn, showYearPicker && 'invisible')}
+                className={cn(navBtn, view !== 'day' && 'invisible')}
               >
                 <ChevronRightIcon className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            {/* Body: year list OR calendar grid (same fixed height) */}
-            {showYearPicker ? (
+            {/* Body: year list | month grid | day grid */}
+            {view === 'year' ? (
               <div
                 ref={yearListRef}
-                className={cn('relative overflow-y-auto py-1', YEAR_LIST_HEIGHT)}
+                className={cn('relative overflow-y-auto py-1', PANEL_HEIGHT)}
               >
                 {years.map((year) => {
                   const isCurrent = year === currentDisplayYear;
@@ -311,6 +356,36 @@ const DatePicker = ({
                       )}
                     >
                       {year}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : view === 'month' ? (
+              <div className={cn('grid grid-cols-3 content-start gap-1 px-3 py-2', PANEL_HEIGHT)}>
+                {MONTHS.map((name, idx) => {
+                  const disabled = isMonthDisabled(idx);
+                  const isCurrent = idx === viewMonth.getMonth();
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleMonthSelect(idx)}
+                      aria-pressed={isCurrent}
+                      className={cn(
+                        'flex items-center justify-center rounded-lg py-2.5 !text-[length:var(--font-xs)] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        disabled
+                          ? 'cursor-not-allowed text-gray-300 dark:text-neutral-600'
+                          : 'text-foreground/85 hover:bg-black/5 dark:hover:bg-white/10',
+                        isCurrent && !disabled && 'font-semibold',
+                      )}
+                      style={
+                        isCurrent && !disabled
+                          ? { backgroundColor: 'var(--primary)', color: 'var(--primary-bg-text)' }
+                          : undefined
+                      }
+                    >
+                      {name}
                     </button>
                   );
                 })}
